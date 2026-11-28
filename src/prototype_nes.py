@@ -127,6 +127,19 @@ def nes_attack(x, hash_name, threshold, seed=0, max_iters=10_000, verbose=True):
     )
 
 
+_LPIPS_NET = None
+
+
+def _get_lpips():
+    """Load the LPIPS network once per process."""
+    global _LPIPS_NET
+    if _LPIPS_NET is None:
+        import lpips
+
+        _LPIPS_NET = lpips.LPIPS(net="alex", verbose=False)
+    return _LPIPS_NET
+
+
 def evaluate(x, x_adv, hash_name, threshold):
     """Verify success on a uint8-quantized image and compute distortion metrics."""
     hfn, dist = get_hash(hash_name)
@@ -142,10 +155,9 @@ def evaluate(x, x_adv, hash_name, threshold):
 
     out["ssim"] = float(structural_similarity(x, x_q, channel_axis=2, data_range=1.0))
     try:
-        import lpips
         import torch
 
-        net = lpips.LPIPS(net="alex", verbose=False)
+        net = _get_lpips()
         to_t = lambda a: torch.from_numpy(a.transpose(2, 0, 1)[None]).float() * 2 - 1
         with torch.no_grad():
             out["lpips"] = float(net(to_t(x), to_t(x_q)).item())
