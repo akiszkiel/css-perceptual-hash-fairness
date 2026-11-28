@@ -30,4 +30,4 @@ Images are resized to 256x256 and sorted into:
 The script prints which ImageNet classes landed in each category as a sanity check.
 
 ### Not yet included
-- **People** category (handled separately, using the face-annotation list)
+- **People** category (handled separately, using the face-annotation list) (used for extension..?)
