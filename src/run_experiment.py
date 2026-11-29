@@ -7,6 +7,7 @@ rows already in the CSV are skipped.
 Usage (from repo root):
     python src/run_experiment.py --per-category 20 --workers 4          # smoke test
     python src/run_experiment.py --per-category 250 --workers 4         # full run
+    python src/run_experiment.py --categories animals --per-category 250 --out results/animals.csv
     python src/run_experiment.py --hashes phash pdq --threshold-idx 0 1
 """
 
@@ -30,11 +31,11 @@ FIELDS = [
 KEY = ("category", "image", "hash", "threshold")
 
 
-def list_images(root, per_category):
+def list_images(root, per_category, categories=None):
     jobs = []
     for cat in sorted(os.listdir(root)):
         d = os.path.join(root, cat)
-        if not os.path.isdir(d):
+        if not os.path.isdir(d) or (categories and cat not in categories):
             continue
         files = sorted(f for f in os.listdir(d) if f.lower().endswith((".jpg", ".jpeg", ".png")))
         for f in files[:per_category]:
@@ -66,6 +67,8 @@ def main():
     ap.add_argument("--data-dir", default="data/categories")
     ap.add_argument("--out", default="results/experiment.csv")
     ap.add_argument("--per-category", type=int, default=20)
+    ap.add_argument("--categories", nargs="+", default=None,
+                    help="only run these category folders (default: all), e.g. --categories animals")
     ap.add_argument("--hashes", nargs="+", default=list(HASH_NAMES), choices=HASH_NAMES)
     ap.add_argument("--threshold-idx", nargs="+", type=int, default=[0, 1],
                     help="indices into the paper's 4 thresholds per hash (default: the 2 realistic ones)")
@@ -75,7 +78,7 @@ def main():
     args = ap.parse_args()
 
     os.environ.setdefault("OMP_NUM_THREADS", "1")
-    images = list_images(args.data_dir, args.per_category)
+    images = list_images(args.data_dir, args.per_category, args.categories)
     if not images:
         sys.exit(f"No images found in {args.data_dir}. Run download_data.py first.")
 
