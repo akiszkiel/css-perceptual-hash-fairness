@@ -34,6 +34,15 @@ PARAMS = {
 N_SMALL = 64  # attacked image is 64x64 -> n' = 4096
 EPS0 = ETA_EPS = 1 / 255
 K_PLATEAU = 10
+# Diversity variant (Sec. 4.2 / 5.2): random start of L2/pixel size eps_start, larger budget.
+EPS0_DIV, ETA_EPS_DIV = 0.25, 0.01
+EPS_START = {  # per hash, one value per threshold in THRESHOLDS[hash] (paper Sec. 5.2)
+    "phash_cont": (0.0, 0.0, 0.0, 0.0),
+    "ahash": (0.02, 0.03, 0.04, 0.05),
+    "dhash": (0.02, 0.03, 0.04, 0.05),
+    "phash": (0.04, 0.06, 0.08, 0.10),
+    "pdq": (0.04, 0.06, 0.08, 0.10),
+}
 D_SAMPLES = 800
 
 
@@ -70,8 +79,13 @@ def inverse_delta(x, delta_bar):
     return np.clip(x + delta, 0.0, 1.0) - x
 
 
-def nes_attack(x, hash_name, threshold, seed=0, max_iters=10_000, verbose=True):
-    """Alg. 4. Returns (delta or None, info dict)."""
+def nes_attack(x, hash_name, threshold, seed=0, max_iters=10_000, verbose=True, diverse=False):
+    """Alg. 4. Returns (delta or None, info dict).
+
+    diverse=True switches on the paper's diversity modifications: a random non-zero
+    starting perturbation and a larger perturbation budget. Default (False) is the
+    plain attack used for the main experiments.
+    """
     hfn, dist = get_hash(hash_name)
     p = PARAMS[hash_name]
     xbar = gray_small(x)
@@ -87,7 +101,14 @@ def nes_attack(x, hash_name, threshold, seed=0, max_iters=10_000, verbose=True):
 
     delta_bar = np.zeros_like(xbar)
     prev_grad = np.zeros_like(xbar)
-    eps_norm = EPS0
+    eps_norm, eta_eps = EPS0, ETA_EPS
+    if diverse:
+        eps_norm, eta_eps = EPS0_DIV, ETA_EPS_DIV
+        eps_start = EPS_START[hash_name][list(THRESHOLDS[hash_name]).index(threshold)]
+        if eps_start > 0:  # Eq. 8: uniform valid perturbation, scaled to L2 = eps_start * sqrt(n')
+            d0 = rng.uniform(-xbar, 1.0 - xbar).astype(np.float32)
+            d0 = d0 * (eps_start * np.sqrt(xbar.size) / max(np.linalg.norm(d0), 1e-12))
+            delta_bar = np.clip(xbar + d0, 0.0, 1.0) - xbar
     diffs = []
     f_prev = f_small(delta_bar)
     n_queries = 0
@@ -109,7 +130,7 @@ def nes_attack(x, hash_name, threshold, seed=0, max_iters=10_000, verbose=True):
         diffs.append(f_now - f_prev)
         f_prev = f_now
         if len(diffs) >= K_PLATEAU and sum(d <= 0 for d in diffs[-K_PLATEAU:]) > K_PLATEAU / 2:
-            eps_norm += ETA_EPS
+            eps_norm += eta_eps
 
         if verbose and t % 25 == 0:
             print(f"  iter {t:4d}  f_small={f_now:.3f}  eps_norm={eps_norm:.4f}", flush=True)
