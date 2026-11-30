@@ -38,6 +38,7 @@ def pick_images(root, n, categories):
     """n images, spread evenly over the categories (first files, so it is deterministic)."""
     cats = [c for c in sorted(os.listdir(root)) if os.path.isdir(os.path.join(root, c))]
     cats = [c for c in cats if (not categories or c in categories)]
+    cats = [c for c in cats if any(f.lower().endswith((".jpg", ".jpeg", ".png")) for f in os.listdir(os.path.join(root, c)))]  # skip empty folders (e.g. people)
     out = []
     per = [n // len(cats) + (1 if i < n % len(cats) else 0) for i in range(len(cats))]
     for c, k in zip(cats, per):
