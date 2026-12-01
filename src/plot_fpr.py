@@ -1,6 +1,6 @@
-"""Plot the false-positive analysis from results/fpr.csv (made by fpr_analysis.py).
+"""Plot the false-positive analysis from results/fpr/fpr.csv (made by fpr_analysis.py).
 
-Writes to results/figures/:
+Writes to results/fpr/:
   fpr_by_category.png   per-hash panels: FPR for animals / objects / vehicles databases
   fpr_vs_threshold.png  FPR of the combined database against threshold position, all hashes
 
@@ -120,8 +120,8 @@ def fig_vs_threshold(df, out):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--csv", default="results/fpr.csv")
-    ap.add_argument("--out-dir", default="results/figures")
+    ap.add_argument("--csv", default="results/fpr/fpr.csv")
+    ap.add_argument("--out-dir", default="results/fpr")
     a = ap.parse_args()
     df = pd.read_csv(a.csv)
     if df.groupby("hash").threshold.nunique().min() < 4:

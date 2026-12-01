@@ -7,7 +7,7 @@ rows already in the CSV are skipped.
 Usage (from repo root):
     python src/run_experiment.py --per-category 20 --workers 4          # smoke test
     python src/run_experiment.py --per-category 250 --workers 4         # full run
-    python src/run_experiment.py --categories animals --per-category 250 --out results/animals.csv
+    python src/run_experiment.py --categories animals --per-category 250 --out results/attacks/animals.csv
     python src/run_experiment.py --hashes phash pdq --threshold-idx 0 1
 """
 
@@ -71,7 +71,7 @@ def run_one(cat, path, hash_name, thr, seed, max_iters, save_dir=None):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data-dir", default="data/categories")
-    ap.add_argument("--out", default="results/experiment.csv")
+    ap.add_argument("--out", default="results/attacks/experiment.csv")
     ap.add_argument("--per-category", type=int, default=20)
     ap.add_argument("--categories", nargs="+", default=None,
                     help="only run these category folders (default: all), e.g. --categories animals")

@@ -59,7 +59,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cat-dir", default="data/categories")
     ap.add_argument("--ref-dir", default="data/reference_clean")
-    ap.add_argument("--out", default="results/fpr.csv")
+    ap.add_argument("--out", default="results/fpr/fpr.csv")
     ap.add_argument("--hashes", nargs="+", default=list(HASH_NAMES), choices=HASH_NAMES)
     ap.add_argument("--threshold-idx", nargs="+", type=int, default=[0, 1])
     args = ap.parse_args()

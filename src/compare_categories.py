@@ -1,6 +1,6 @@
 """Does the attack behave differently for different content categories?
 
-Reads results/{animals,vehicles,objects}.csv (from run_experiment.py). For every
+Reads results/attacks/{animals,vehicles,objects}.csv (from run_experiment.py). For every
 (hash, threshold) it compares the categories on:
   success_uint8   share of attacks that still evade after saving as an 8-bit image
   queries         cost of the attack (median NES queries)
@@ -14,7 +14,7 @@ corrected across all tests. Small p with a tiny effect size is not an important 
 
 Usage (repo root):
     python src/compare_categories.py
-    python src/compare_categories.py --check-old results/vehicles_old.csv   # new vs old vehicles run
+    python src/compare_categories.py --check-old results/attacks/vehicles_old.csv   # new vs old vehicles run
 """
 
 import argparse
@@ -164,11 +164,11 @@ def check_old(new_path, old_path):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--res-dir", default="results")
-    ap.add_argument("--out-csv", default="results/category_comparison.csv")
-    ap.add_argument("--out-tests", default="results/category_tests.csv")
-    ap.add_argument("--fig", default="results/figures/category_comparison.png")
-    ap.add_argument("--check-old", default=None, help="old vehicles CSV to compare against results/vehicles.csv")
+    ap.add_argument("--res-dir", default="results/attacks")
+    ap.add_argument("--out-csv", default="results/category_comparison/category_comparison.csv")
+    ap.add_argument("--out-tests", default="results/category_comparison/category_tests.csv")
+    ap.add_argument("--fig", default="results/category_comparison/category_comparison.png")
+    ap.add_argument("--check-old", default=None, help="old vehicles CSV to compare against results/attacks/vehicles.csv")
     a = ap.parse_args()
 
     if a.check_old:

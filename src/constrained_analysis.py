@@ -6,7 +6,7 @@ import matplotlib.pyplot as plt
 from scipy.stats import chi2_contingency
 
 # load the three category result files and stack them into one table
-files = ["results/animals.csv", "results/objects.csv", "results/vehicles.csv"]
+files = ["results/attacks/animals.csv", "results/attacks/objects.csv", "results/attacks/vehicles.csv"]
 df = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
 
 # clean True/False column: did the attack work on the real saved image?
@@ -55,11 +55,11 @@ table = df.pivot_table(index="hash", columns="category", values="realistic_win",
 print(table.round(1))
 
 # --- Step 9: save outputs so they're submittable ---
-os.makedirs("figures", exist_ok=True)
+os.makedirs("results/constrained", exist_ok=True)
 
 # save the hash x category grid (results/, like the other analyses)
-table.to_csv("results/constrained.csv")
-print("\nsaved results/constrained.csv")
+table.to_csv("results/constrained/constrained.csv")
+print("\nsaved results/constrained/constrained.csv")
 
 # grouped bar chart (figures/, like compare_categories.py)
 ax = table.plot(kind="bar", figsize=(9, 5))
@@ -69,11 +69,11 @@ ax.set_title("Attack success under Madden's realistic constraints")
 ax.legend(title="category")
 plt.xticks(rotation=0)
 plt.tight_layout()
-plt.savefig("figures/constrained.png", dpi=150)
-print("saved figures/constrained.png")
+plt.savefig("results/constrained/constrained.png", dpi=150)
+print("saved results/constrained/constrained.png")
 
 # --- Step 10: save a readable summary of all the headline numbers ---
-with open("results/constrained_summary.txt", "w") as f:
+with open("results/constrained/constrained_summary.txt", "w") as f:
     f.write("MADDEN CONSTRAINED ANALYSIS - SUMMARY\n")
     f.write("=" * 40 + "\n\n")
     f.write(f"Attacks analyzed: {len(df)} across {df['category'].nunique()} categories\n\n")
@@ -87,7 +87,7 @@ with open("results/constrained_summary.txt", "w") as f:
     f.write(by_cat.round(1).to_string() + "\n\n")
     f.write("By hash x category:\n")
     f.write(table.round(1).to_string() + "\n")
-print("saved results/constrained_summary.txt")
+print("saved results/constrained/constrained_summary.txt")
 
 # --- Step 11: test every hash, then correct for multiple comparisons ---
 print("\nPer-hash chi-square (does category affect success?):")
@@ -119,5 +119,5 @@ for h in df["hash"].unique():
         "significant": (p < threshold) if p is not None else None,
         "tested": p is not None,
     })
-pd.DataFrame(rows).to_csv("results/constrained_chi2.csv", index=False)
-print("saved results/constrained_chi2.csv")
+pd.DataFrame(rows).to_csv("results/constrained/constrained_chi2.csv", index=False)
+print("saved results/constrained/constrained_chi2.csv")

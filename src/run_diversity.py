@@ -73,7 +73,7 @@ def run_one(cat, path, hash_name, thr, mode, seed, max_iters):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data-dir", default="data/categories")
-    ap.add_argument("--out", default="results/diversity.csv")
+    ap.add_argument("--out", default="results/diversity/diversity.csv")
     ap.add_argument("--n-images", type=int, default=10)
     ap.add_argument("--seeds", type=int, default=10, help="attacks per image (seeds 0..S-1)")
     ap.add_argument("--categories", nargs="+", default=None)

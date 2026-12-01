@@ -1,11 +1,11 @@
-"""Analyse results/diversity.csv (made by run_diversity.py).
+"""Analyse results/diversity/diversity.csv (made by run_diversity.py).
 
 For each (image, hash, threshold, mode) we take the attacks that still evade after
 uint8 quantization (success_uint8) and compare the hashes of the modified images.
 
 Outputs:
-  results/diversity_summary.csv      one row per (hash, threshold, mode)
-  results/figures/diversity_cdf.png  CDF of pairwise hash distances between variants of
+  results/diversity/diversity_summary.csv      one row per (hash, threshold, mode)
+  results/diversity/diversity_cdf.png  CDF of pairwise hash distances between variants of
                                      the same image (paper's Fig. 4), diverse vs plain
 
 Two numbers matter:
@@ -46,9 +46,9 @@ def pairwise(H, cont):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--csv", default="results/diversity.csv")
-    ap.add_argument("--out-csv", default="results/diversity_summary.csv")
-    ap.add_argument("--fig", default="results/figures/diversity_cdf.png")
+    ap.add_argument("--csv", default="results/diversity/diversity.csv")
+    ap.add_argument("--out-csv", default="results/diversity/diversity_summary.csv")
+    ap.add_argument("--fig", default="results/diversity/diversity_cdf.png")
     a = ap.parse_args()
 
     df = pd.read_csv(a.csv)

@@ -1,11 +1,11 @@
-"""Summarize results/experiment.csv: per hash/threshold (and per category) stats."""
+"""Summarize results/attacks/experiment.csv: per hash/threshold (and per category) stats."""
 
 import argparse
 
 import pandas as pd
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--csv", default="results/experiment.csv")
+ap.add_argument("--csv", default="results/attacks/experiment.csv")
 ap.add_argument("--by-category", action="store_true")
 a = ap.parse_args()
 
