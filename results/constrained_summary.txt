@@ -1,0 +1,32 @@
+MADDEN CONSTRAINED ANALYSIS - SUMMARY
+========================================
+
+Attacks analyzed: 7500 across 3 categories
+
+Baseline (no limits):            94.5%
+Distortion limit (L2 < 0.1):     90.5%
+Query budget (<= 5000):         16.1%
+Both (Madden realistic):         16.1%
+
+By hash:
+hash
+ahash         11.8
+dhash         14.4
+pdq            0.0
+phash          5.9
+phash_cont    48.1
+
+By category:
+category
+animals     17.0
+objects     14.4
+vehicles    16.7
+
+By hash x category:
+category    animals  objects  vehicles
+hash                                  
+ahash          15.6      8.8      11.0
+dhash          13.4     10.8      19.0
+pdq             0.0      0.0       0.0
+phash           7.6      4.6       5.6
+phash_cont     48.6     48.0      47.8
