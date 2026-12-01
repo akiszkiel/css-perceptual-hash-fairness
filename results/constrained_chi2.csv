@@ -1,0 +1,6 @@
+hash,p,bonferroni_threshold,significant,tested
+dhash,0.0008064060511237213,0.0125,True,True
+ahash,0.0030756635948765904,0.0125,True,True
+phash_cont,0.96588060305139,0.0125,False,True
+phash,0.12364785300495765,0.0125,False,True
+pdq,,0.0125,,False

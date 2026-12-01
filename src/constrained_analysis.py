@@ -3,6 +3,7 @@
 import pandas as pd
 import os
 import matplotlib.pyplot as plt
+from scipy.stats import chi2_contingency
 
 # load the three category result files and stack them into one table
 files = ["results/animals.csv", "results/objects.csv", "results/vehicles.csv"]
@@ -106,3 +107,17 @@ print(f"\nBonferroni threshold (0.05 / {len(pvals)} tests) = {threshold:.4f}")
 for h, p in pvals.items():
     verdict = "SIGNIFICANT" if p < threshold else "not significant"
     print(f"  {h}: p = {p:.4f}  -> {verdict}")
+
+# save the chi-square results (skipped hashes are listed with empty p)
+rows = []
+for h in df["hash"].unique():
+    p = pvals.get(h)
+    rows.append({
+        "hash": h,
+        "p": p,
+        "bonferroni_threshold": threshold,
+        "significant": (p < threshold) if p is not None else None,
+        "tested": p is not None,
+    })
+pd.DataFrame(rows).to_csv("results/constrained_chi2.csv", index=False)
+print("saved results/constrained_chi2.csv")
