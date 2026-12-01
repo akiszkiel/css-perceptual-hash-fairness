@@ -70,3 +70,39 @@ plt.xticks(rotation=0)
 plt.tight_layout()
 plt.savefig("figures/constrained.png", dpi=150)
 print("saved figures/constrained.png")
+
+# --- Step 10: save a readable summary of all the headline numbers ---
+with open("results/constrained_summary.txt", "w") as f:
+    f.write("MADDEN CONSTRAINED ANALYSIS - SUMMARY\n")
+    f.write("=" * 40 + "\n\n")
+    f.write(f"Attacks analyzed: {len(df)} across {df['category'].nunique()} categories\n\n")
+    f.write(f"Baseline (no limits):            {100 * baseline:.1f}%\n")
+    f.write(f"Distortion limit (L2 < {L2_LIMIT}):     {100 * won_imperceptible.mean():.1f}%\n")
+    f.write(f"Query budget (<= {QUERY_BUDGET}):         {100 * won_in_budget.mean():.1f}%\n")
+    f.write(f"Both (Madden realistic):         {100 * won_realistic.mean():.1f}%\n\n")
+    f.write("By hash:\n")
+    f.write(by_hash.round(1).to_string() + "\n\n")
+    f.write("By category:\n")
+    f.write(by_cat.round(1).to_string() + "\n\n")
+    f.write("By hash x category:\n")
+    f.write(table.round(1).to_string() + "\n")
+print("saved results/constrained_summary.txt")
+
+# --- Step 11: test every hash, then correct for multiple comparisons ---
+print("\nPer-hash chi-square (does category affect success?):")
+pvals = {}
+for h in df["hash"].unique():
+    tab = df[df["hash"] == h].groupby("category")["realistic_win"].value_counts().unstack(fill_value=0)
+    # the test needs some wins AND some losses to be meaningful (skips pdq)
+    if True not in tab.columns or tab[True].sum() < 5:
+        print(f"  {h}: too few wins to test (skipped)")
+        continue
+    chi2, p, dof, expected = chi2_contingency(tab)
+    pvals[h] = p
+
+# Bonferroni correction: with N tests, the bar becomes 0.05 / N
+threshold = 0.05 / len(pvals)
+print(f"\nBonferroni threshold (0.05 / {len(pvals)} tests) = {threshold:.4f}")
+for h, p in pvals.items():
+    verdict = "SIGNIFICANT" if p < threshold else "not significant"
+    print(f"  {h}: p = {p:.4f}  -> {verdict}")
