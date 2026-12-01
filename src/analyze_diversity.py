@@ -107,8 +107,8 @@ def main():
         ax.set_axisbelow(True)
     axes[0].set_ylabel("share of pairs (CDF)", fontsize=9, color=INK2)
     fig.suptitle("How different are repeated attacks on the same image?", x=0.01, ha="left", fontsize=13, color=INK)
-    fig.text(0.01, 0.9, "Dotted vertical lines mark the thresholds T. Curves far right of T mean the variants are "
-             "spread out, so adding them to the database would not catch new ones.",
+    fig.text(0.01, 0.9, "Blue = diverse attack, orange = plain attack (solid: first threshold, dashed: second). Vertical lines mark T. "
+             "Curves further right = repeated attacks give more different hashes.",
              fontsize=8.5, color=INK2, ha="left")
     fig.tight_layout(rect=(0, 0, 1, 0.88))
     os.makedirs(os.path.dirname(a.fig), exist_ok=True)
