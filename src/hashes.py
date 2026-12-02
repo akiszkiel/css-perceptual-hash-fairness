@@ -112,7 +112,13 @@ def _load_neuralhash():
             raise FileNotFoundError(
                 f"NeuralHash model files not found in {NEURALHASH_DIR}. See README, section 'NeuralHash'."
             )
-        _NH["session"] = onnxruntime.InferenceSession(model, providers=["CPUExecutionProvider"])
+        # One thread per session by default: faster for this small network (about 59 vs 38 hashes/s
+        # per process here) and lets several worker processes run in parallel without fighting over
+        # cores. Override with NEURALHASH_THREADS (0 = ONNX Runtime default). The thread count can
+        # change floating-point rounding, so keep it fixed when comparing NeuralHash results.
+        opts = onnxruntime.SessionOptions()
+        opts.intra_op_num_threads = int(os.environ.get("NEURALHASH_THREADS", "1"))
+        _NH["session"] = onnxruntime.InferenceSession(model, sess_options=opts, providers=["CPUExecutionProvider"])
         _NH["input"] = _NH["session"].get_inputs()[0].name
         _NH["seed"] = np.frombuffer(open(seed, "rb").read()[128:], dtype=np.float32).reshape(96, 128)
     return _NH

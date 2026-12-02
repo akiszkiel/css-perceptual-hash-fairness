@@ -32,6 +32,19 @@ The script prints which ImageNet classes landed in each category as a sanity che
 ### Not yet included
 - **People** category (handled separately, using the face-annotation list) (used for extension..?)
 
+### Scope: attacks we do not replicate
+We replicate only Jain et al.'s black-box NES attack, not their two white-box attacks (WB-Optim and WB-Sampling), because the paper uses those only as a side check that NES is near-optimal (its Fig. 5) and they apply to DCT-based hashes alone, so they cannot support a comparison across all hashes.
+
+### Still to do from Madden et al. (2024)
+Done so far: realistic constraints applied to our attack results (`src/constrained_analysis.py`), image-edit robustness (their Table 3, `src/edit_robustness.py`, including NeuralHash), and NeuralHash added as a sixth hash (false-positive rates and edit robustness; attacks only piloted). Not done, so we do not forget:
+1. **JSHA attack** (their Sec. 3.1): a soft-label first step (SimBA, NES or ZOsignSGD) followed by the hard-label HSJA step, with 3,000 + 2,000 queries on 100 images. We only have plain NES, and the 5,000-query budget is applied after the fact.
+2. **Targeted attacks** (Tables 1 and 4). They report ASR(0.1) = 0% everywhere, and we have only run untargeted attacks.
+3. **Random hash-perturbation defense** (Sec. 3.3, Tables 2 and 7-9): flip a fraction q of the hash bits. Worth measuring its cost to legitimate matching per category, which the paper does not report.
+4. **Gradient-noise argument** (Proposition 1, App. A.1): measure how much hash bits vary under small random noise, per hash and per category. This would also justify our NeuralHash attack settings.
+5. **Hash-inversion attack and defense** (Sec. 3.2 and 4.3, Tables 10-13, Figs. 5-7): decoder network trained on MNIST, CelebA and STL-10. Not started.
+6. **NeuralHash at their p = 0.3 level (29 bits)**: not evaluated for edit robustness or attacks. It is a poor matching threshold (about 73% false positives on the combined database), so it is only meaningful as an evasion criterion.
+7. **PhotoDNA**: not available to us (proprietary), so it is out of scope.
+
 ## NeuralHash (extension, optional)
 
 Besides the five hashes of Jain et al., `src/hashes.py` can run Apple's NeuralHash
@@ -91,3 +104,4 @@ normalized distances: 5, 10, 20, 29 (about 0.05, 0.1, 0.2, 0.3). Example:
 ```bash
 python src/edit_robustness.py --hashes neuralhash     # adds NeuralHash to results/edit_robustness/
 ```
+The ONNX model runs with **one thread per process** by default (`NEURALHASH_THREADS=1`; set it to 0 for ONNX Runtime's own default). Single-threaded it is faster per hash and lets several worker processes run side by side without competing for cores. The thread count can change floating-point rounding and so, rarely, a bit or two of a hash, so keep it fixed when comparing NeuralHash results. (We reran the NeuralHash edit-robustness and false-positive analyses with 1 thread, and every distance and count matched the earlier default-thread run exactly.)
