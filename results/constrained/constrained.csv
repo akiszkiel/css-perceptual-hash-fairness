@@ -1,6 +1,7 @@
 hash,animals,objects,vehicles
 ahash,15.6,8.799999999999999,11.0
 dhash,13.4,10.8,19.0
+neuralhash,0.4,0.2,0.2
 pdq,0.0,0.0,0.0
 phash,7.6,4.6,5.6000000000000005
 phash_cont,48.6,48.0,47.8
