@@ -94,9 +94,15 @@ def main():
 
     df = pd.DataFrame(rows)
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
+    # Merge with an existing file: hashes not recomputed now keep their saved rows, so
+    # `--hashes neuralhash` adds NeuralHash without redoing (or losing) the others.
+    new = df
+    if os.path.exists(args.out):
+        old = pd.read_csv(args.out)
+        df = pd.concat([old[~old["hash"].isin(args.hashes)], new], ignore_index=True)
     df.to_csv(args.out, index=False)
     pd.set_option("display.width", 200)
-    print(df.round(4).to_string(index=False))
+    print(new.round(4).to_string(index=False))
     print(f"\nsaved {args.out}")
 
 

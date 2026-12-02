@@ -21,11 +21,13 @@ import pandas as pd  # noqa: E402
 INK, INK2, GRID, AXIS = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
 # Categorical slots 1-5, fixed order (reference palette, light mode).
 CAT_COLORS = {"animals": "#257de0", "objects": "#f47230", "vehicles": "#00b894"}
-HASH_COLORS = {"ahash": "#257de0", "dhash": "#f47230", "phash": "#00b894", "phash_cont": "#f2a600", "pdq": "#ee7fac"}
-HASH_MARKERS = {"ahash": "o", "dhash": "s", "phash": "^", "phash_cont": "D", "pdq": "v"}
-HASH_LABELS = {"ahash": "aHash", "dhash": "dHash", "phash": "pHash", "phash_cont": "pHash cont.", "pdq": "PDQ"}
-HASH_ORDER = ["ahash", "dhash", "phash", "phash_cont", "pdq"]
-N_ATTACKED = 2  # thresholds 1-2 were attacked in the main experiment
+HASH_COLORS = {"ahash": "#257de0", "dhash": "#f47230", "phash": "#00b894", "phash_cont": "#f2a600", "pdq": "#ee7fac",
+               "neuralhash": "#7a5ac8"}
+HASH_MARKERS = {"ahash": "o", "dhash": "s", "phash": "^", "phash_cont": "D", "pdq": "v", "neuralhash": "P"}
+HASH_LABELS = {"ahash": "aHash", "dhash": "dHash", "phash": "pHash", "phash_cont": "pHash cont.", "pdq": "PDQ",
+               "neuralhash": "NeuralHash"}
+HASH_ORDER = ["ahash", "dhash", "phash", "phash_cont", "pdq", "neuralhash"]
+N_ATTACKED = 2  # thresholds 1-2 were attacked in the main experiment (not for NeuralHash: 0, no attacks yet)
 YLO = 2e-4  # bottom of the log axis (below the smallest nonzero rate, 1/2000)
 FLOOR = 2.6e-4  # zero rates are drawn here as a dash
 
@@ -45,10 +47,11 @@ def thr_label(t):
 
 
 def fig_by_category(df, out):
-    fig, axes = plt.subplots(1, 5, figsize=(17, 4.2), sharey=True)
+    hashes = [h for h in HASH_ORDER if h in set(df.hash)]
+    fig, axes = plt.subplots(1, len(hashes), figsize=(3.4 * len(hashes), 4.2), sharey=True)
     cats = list(CAT_COLORS)
     w = 0.26
-    for ax, h in zip(axes, HASH_ORDER):
+    for ax, h in zip(axes, hashes):
         d = df[df.hash == h]
         thrs = sorted(d.threshold.unique())
         x = np.arange(len(thrs))
@@ -69,7 +72,8 @@ def fig_by_category(df, out):
         ax.set_ylim(YLO, 0.5)
         ax.set_xticks(x)
         ax.set_xticklabels([thr_label(t) for t in thrs])
-        ax.axvspan(-0.5, N_ATTACKED - 0.5, color="#f9f9f9", zorder=0)
+        if h != "neuralhash":  # NeuralHash has not been attacked, so nothing to shade
+            ax.axvspan(-0.5, N_ATTACKED - 0.5, color="#f9f9f9", zorder=0)
         ax.set_title(HASH_LABELS[h], fontsize=11, color=INK, loc="left")
         ax.set_xlabel("threshold T", fontsize=9, color=INK2)
         style(ax)
@@ -90,21 +94,21 @@ def fig_by_category(df, out):
 def fig_vs_threshold(df, out):
     d = df[df.database == "all"]
     fig, ax = plt.subplots(figsize=(7.5, 4.6))
-    for h in HASH_ORDER:
+    for h in [h for h in HASH_ORDER if h in set(d.hash)]:
         r = d[d.hash == h].sort_values("threshold")
         x = np.arange(1, len(r) + 1)
         y = np.maximum(r.fpr.values, FLOOR)
         ax.plot(x, y, color=HASH_COLORS[h], lw=2, marker=HASH_MARKERS[h], ms=7, mec="white", mew=1.2,
                 label=HASH_LABELS[h], zorder=3)
     ax.axvspan(0.5, N_ATTACKED + 0.5, color="#f9f9f9", zorder=0)
-    ax.text(0.56, 0.2, "attacked in main experiment", fontsize=8, color=INK2, va="top")
+    ax.text(0.56, 0.85, "attacked in main experiment\n(not NeuralHash: no attacks yet)", fontsize=8, color=INK2, va="top")
     ax.set_yscale("log")
-    ax.set_ylim(YLO, 0.3)
+    ax.set_ylim(YLO, 1.0)  # NeuralHash's 4th threshold (29 bits) flags ~73%
     ax.set_xlim(0.5, 4.5)
     ax.set_xticks([1, 2, 3, 4])
     ax.set_xticklabels(["1st\n(smallest)", "2nd", "3rd", "4th\n(largest)"])
-    ax.set_yticks([1e-3, 1e-2, 1e-1])
-    ax.set_yticklabels(["0.1%", "1%", "10%"])
+    ax.set_yticks([1e-3, 1e-2, 1e-1, 1.0])
+    ax.set_yticklabels(["0.1%", "1%", "10%", "100%"])
     ax.set_ylabel("false-positive rate (log scale)", fontsize=9, color=INK2)
     ax.set_xlabel("threshold position (the paper's four thresholds per hash)", fontsize=9, color=INK2)
     ax.legend(frameon=False, fontsize=9, loc="upper left", bbox_to_anchor=(0.0, 0.8), labelcolor=INK2)
