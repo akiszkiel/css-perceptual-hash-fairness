@@ -104,4 +104,6 @@ normalized distances: 5, 10, 20, 29 (about 0.05, 0.1, 0.2, 0.3). Example:
 ```bash
 python src/edit_robustness.py --hashes neuralhash     # adds NeuralHash to results/edit_robustness/
 ```
+NES attack settings for NeuralHash are tuned, not copied from PDQ (`python src/tune_nes.py --stage sigma|grid|confirm`, results in `results/tuning/`): sigma 0.007 (smallest noise that moves the hash by about 2 bits on average, our own target), then eta 0.03 and mu 0.8 from a 6-setting grid. On 4 images at T = 10 both the tuned and the PDQ settings always succeeded, but the tuned ones needed about half the L2 per pixel (0.020 vs 0.046). Tuning and confirmation used the same 4 images, so this is indicative only. The diversity-variant start values (`EPS_START`) are still copied from PDQ.
+
 The ONNX model runs with **one thread per process** by default (`NEURALHASH_THREADS=1`; set it to 0 for ONNX Runtime's own default). Single-threaded it is faster per hash and lets several worker processes run side by side without competing for cores. The thread count can change floating-point rounding and so, rarely, a bit or two of a hash, so keep it fixed when comparing NeuralHash results. (We reran the NeuralHash edit-robustness and false-positive analyses with 1 thread, and every distance and count matched the earlier default-thread run exactly.)

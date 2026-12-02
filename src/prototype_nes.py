@@ -30,6 +30,9 @@ PARAMS = {
     "ahash": dict(sigma=0.1, eta=0.001, mu=0.0),
     "dhash": dict(sigma=0.1, eta=0.001, mu=0.0),
     "pdq": dict(sigma=0.1, eta=0.01, mu=0.0),
+    # NeuralHash is not in Jain et al.; tuned with src/tune_nes.py (results/tuning/): sigma from noise
+    # calibration, eta and mu from a small grid. Needed about half the L2 of the PDQ settings on 4 images.
+    "neuralhash": dict(sigma=0.007, eta=0.03, mu=0.8),
 }
 N_SMALL = 64  # attacked image is 64x64 -> n' = 4096
 EPS0 = ETA_EPS = 1 / 255
@@ -42,6 +45,7 @@ EPS_START = {  # per hash, one value per threshold in THRESHOLDS[hash] (paper Se
     "dhash": (0.02, 0.03, 0.04, 0.05),
     "phash": (0.04, 0.06, 0.08, 0.10),
     "pdq": (0.04, 0.06, 0.08, 0.10),
+    "neuralhash": (0.04, 0.06, 0.08, 0.10),  # only used by the diversity variant; guess copied from PDQ
 }
 D_SAMPLES = 800
 
@@ -79,15 +83,18 @@ def inverse_delta(x, delta_bar):
     return np.clip(x + delta, 0.0, 1.0) - x
 
 
-def nes_attack(x, hash_name, threshold, seed=0, max_iters=10_000, verbose=True, diverse=False):
+def nes_attack(x, hash_name, threshold, seed=0, max_iters=10_000, verbose=True, diverse=False, params=None):
     """Alg. 4. Returns (delta or None, info dict).
 
     diverse=True switches on the paper's diversity modifications: a random non-zero
     starting perturbation and a larger perturbation budget. Default (False) is the
     plain attack used for the main experiments.
+
+    params overrides PARAMS[hash_name] (dict with sigma, eta, mu); used by tune_nes.py.
+    info["f_best"] is the largest hash distance reached on the 64x64 proxy image.
     """
     hfn, dist = get_hash(hash_name)
-    p = PARAMS[hash_name]
+    p = params if params is not None else PARAMS[hash_name]
     xbar = gray_small(x)
     h_bar = hfn(xbar)
     h_full = hfn(x)
@@ -111,6 +118,7 @@ def nes_attack(x, hash_name, threshold, seed=0, max_iters=10_000, verbose=True, 
             delta_bar = np.clip(xbar + d0, 0.0, 1.0) - xbar
     diffs = []
     f_prev = f_small(delta_bar)
+    f_best = f_prev
     n_queries = 0
     t0 = time.time()
     for t in range(max_iters):
@@ -129,6 +137,7 @@ def nes_attack(x, hash_name, threshold, seed=0, max_iters=10_000, verbose=True, 
         f_now = f_small(delta_bar)
         diffs.append(f_now - f_prev)
         f_prev = f_now
+        f_best = max(f_best, f_now)
         if len(diffs) >= K_PLATEAU and sum(d <= 0 for d in diffs[-K_PLATEAU:]) > K_PLATEAU / 2:
             eps_norm += eta_eps
 
@@ -140,11 +149,11 @@ def nes_attack(x, hash_name, threshold, seed=0, max_iters=10_000, verbose=True, 
             if dist(h_full, hfn(x + delta)) > threshold:
                 return delta, dict(
                     success=True, iters=t + 1, queries=n_queries, eps_norm=eps_norm,
-                    seconds=time.time() - t0,
+                    seconds=time.time() - t0, f_best=float(f_best),
                 )
     return None, dict(
         success=False, iters=max_iters, queries=n_queries, eps_norm=eps_norm,
-        seconds=time.time() - t0,
+        seconds=time.time() - t0, f_best=float(f_best),
     )
 
 
