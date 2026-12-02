@@ -13,23 +13,41 @@ Notes on fidelity to the paper:
 - dHash: 9x8 grayscale (W=9, H=8), bit = left-to-right difference > 0.
 - PDQ: delegated to the `pdqhash` library (256 bits); it needs uint8 RGB, so
   the float image is rounded to uint8 first.
+- NeuralHash (extension, Madden et al. 2024): Apple's 96-bit neural hash, run
+  from an ONNX conversion (see README, "NeuralHash"). Preprocessing follows the
+  reference nnhash.py: uint8 RGB -> resize 360x360 -> scale to [-1, 1] -> model
+  -> 96x128 seed matrix -> sign. It needs data/neuralhash/{model.onnx,
+  neuralhash_128x96_seed1.dat}, which are not in the repo.
 """
+
+import os
 
 import numpy as np
 from PIL import Image
 from scipy.fft import dctn
 from scipy.ndimage import uniform_filter
 
-HASH_NAMES = ("ahash", "dhash", "phash", "phash_cont", "pdq")
+# The five hashes of Jain et al.; scripts run these by default.
+JAIN_HASHES = ("ahash", "dhash", "phash", "phash_cont", "pdq")
+# All available hashes. NeuralHash is opt-in (e.g. --hashes neuralhash) because it
+# needs the converted model files and is much slower than the others.
+HASH_NAMES = JAIN_HASHES + ("neuralhash",)
 
 # Thresholds from Table 1 of the paper (first two are the "realistic" ones).
+# NeuralHash (96 bits) has no Jain threshold; ours are Hamming distances taken
+# from Madden et al.'s normalized p: 0.05*96~5, 0.1*96~10 (their "similar" level),
+# 0.2*96~20, 0.3*96~29 (their untargeted-success level).
 THRESHOLDS = {
     "phash_cont": (0.05, 0.6, 1.1, 1.6),
     "phash": (2, 6, 10, 14),
     "ahash": (1, 3, 5, 7),
     "dhash": (1, 4, 9, 12),
     "pdq": (30, 70, 85, 90),
+    "neuralhash": (5, 10, 20, 29),
 }
+
+NEURALHASH_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "neuralhash")
+_NH = {}  # lazily loaded ONNX session and seed matrix
 
 
 def to_gray(img: np.ndarray) -> np.ndarray:
@@ -84,7 +102,38 @@ def pdq(img: np.ndarray) -> np.ndarray:
     return np.asarray(bits, dtype=np.uint8)
 
 
-_HASHES = {"ahash": ahash, "dhash": dhash, "phash": phash, "phash_cont": phash_cont, "pdq": pdq}
+def _load_neuralhash():
+    if not _NH:
+        import onnxruntime
+
+        model = os.path.join(NEURALHASH_DIR, "model.onnx")
+        seed = os.path.join(NEURALHASH_DIR, "neuralhash_128x96_seed1.dat")
+        if not (os.path.exists(model) and os.path.exists(seed)):
+            raise FileNotFoundError(
+                f"NeuralHash model files not found in {NEURALHASH_DIR}. See README, section 'NeuralHash'."
+            )
+        _NH["session"] = onnxruntime.InferenceSession(model, providers=["CPUExecutionProvider"])
+        _NH["input"] = _NH["session"].get_inputs()[0].name
+        _NH["seed"] = np.frombuffer(open(seed, "rb").read()[128:], dtype=np.float32).reshape(96, 128)
+    return _NH
+
+
+def neuralhash(img: np.ndarray) -> np.ndarray:
+    nh = _load_neuralhash()
+    arr = np.asarray(img, dtype=np.float32)
+    if arr.ndim == 2:
+        arr = np.stack([arr] * 3, axis=-1)
+    u8 = np.clip(np.rint(arr * 255.0), 0, 255).astype(np.uint8)
+    # reference nnhash.py: PIL resize (default filter), scale to [-1, 1], NCHW
+    small = np.asarray(Image.fromarray(u8).resize((360, 360)), dtype=np.float32) / 255.0 * 2.0 - 1.0
+    feat = nh["session"].run(None, {nh["input"]: small.transpose(2, 0, 1)[None]})[0].flatten()
+    return (nh["seed"] @ feat >= 0).astype(np.uint8)
+
+
+_HASHES = {
+    "ahash": ahash, "dhash": dhash, "phash": phash, "phash_cont": phash_cont, "pdq": pdq,
+    "neuralhash": neuralhash,
+}
 
 
 def get_hash(name: str):

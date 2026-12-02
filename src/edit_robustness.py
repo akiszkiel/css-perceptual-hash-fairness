@@ -17,8 +17,8 @@ Outputs (repo root):
 
 Usage (repo root):
     python src/edit_robustness.py                 # everything, thresholds idx 0 and 1
-    python src/edit_robustness.py --limit 10      # quick smoke test (10 images per category)
-    python src/edit_robustness.py --hashes pdq phash --threshold-idx 1
+    python src/edit_robustness.py --limit 10 --out-dir /tmp/edit_smoke   # quick smoke test, keeps saved results
+    python src/edit_robustness.py --hashes neuralhash   # adds NeuralHash, merging into the saved results
 """
 
 import argparse
@@ -32,7 +32,7 @@ from PIL import Image
 from scipy.stats import chi2_contingency
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from hashes import HASH_NAMES, THRESHOLDS, get_hash  # noqa: E402
+from hashes import HASH_NAMES, JAIN_HASHES, THRESHOLDS, get_hash  # noqa: E402
 
 CATEGORIES = ("animals", "objects", "vehicles")
 DATA_DIR = "data/categories"
@@ -215,19 +215,29 @@ def plot(summary, hash_names, threshold_idx, path):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--hashes", nargs="+", default=list(HASH_NAMES), choices=HASH_NAMES)
+    ap.add_argument("--hashes", nargs="+", default=list(JAIN_HASHES), choices=HASH_NAMES)
     ap.add_argument("--threshold-idx", nargs="+", type=int, default=[0, 1])
     ap.add_argument("--limit", type=int, default=None, help="max images per category (smoke test)")
+    ap.add_argument("--out-dir", default="results/edit_robustness",
+                    help="where to write outputs (use another folder for smoke tests so saved results are kept)")
     args = ap.parse_args()
 
-    os.makedirs("results/edit_robustness", exist_ok=True)
+    out = args.out_dir
+    os.makedirs(out, exist_ok=True)
+    dist_path = os.path.join(out, "edit_distances.csv")
     dist_df = compute_distances(args.hashes, args.limit)
-    dist_df.to_csv("results/edit_robustness/edit_distances.csv", index=False)
+    # Merge with earlier runs: hashes not recomputed now keep their stored distances,
+    # so `--hashes neuralhash` adds NeuralHash without redoing (or losing) the others.
+    if os.path.exists(dist_path):
+        old = pd.read_csv(dist_path)
+        dist_df = pd.concat([old[~old["hash"].isin(args.hashes)], dist_df], ignore_index=True)
+    dist_df.to_csv(dist_path, index=False)
+    all_hashes = [h for h in HASH_NAMES if h in set(dist_df["hash"])]
 
     summary, tests = summarise(dist_df, args.threshold_idx)
-    summary.to_csv("results/edit_robustness/edit_summary.csv", index=False)
-    tests.to_csv("results/edit_robustness/edit_tests.csv", index=False)
-    plot(summary, args.hashes, args.threshold_idx, "results/edit_robustness/edit_robustness.png")
+    summary.to_csv(os.path.join(out, "edit_summary.csv"), index=False)
+    tests.to_csv(os.path.join(out, "edit_tests.csv"), index=False)
+    plot(summary, all_hashes, args.threshold_idx, os.path.join(out, "edit_robustness.png"))
 
     print("\nEvasion rate (%) averaged over categories, by hash x edit family, at the larger threshold:")
     ti = args.threshold_idx[-1]
@@ -237,7 +247,7 @@ def main():
     s["family"] = s["edit"].str.split("_").str[0]
     print((100 * s.pivot_table(index="hash", columns="family", values="evasion_rate", aggfunc="mean")).round(1))
     print(f"\nSignificant category differences (Holm p<0.05): {int(tests['significant_holm'].sum())} of {len(tests)} tests")
-    print("saved to results/edit_robustness/: edit_distances.csv, edit_summary.csv, edit_tests.csv, edit_robustness.png")
+    print(f"saved to {out}/: edit_distances.csv, edit_summary.csv, edit_tests.csv, edit_robustness.png")
 
 
 if __name__ == "__main__":

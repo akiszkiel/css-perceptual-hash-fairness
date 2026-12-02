@@ -21,7 +21,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from hashes import HASH_NAMES, THRESHOLDS  # noqa: E402
+from hashes import HASH_NAMES, JAIN_HASHES, THRESHOLDS  # noqa: E402
 
 FIELDS = [
     "category", "image", "hash", "threshold", "success", "iters", "queries",
@@ -75,7 +75,7 @@ def main():
     ap.add_argument("--per-category", type=int, default=20)
     ap.add_argument("--categories", nargs="+", default=None,
                     help="only run these category folders (default: all), e.g. --categories animals")
-    ap.add_argument("--hashes", nargs="+", default=list(HASH_NAMES), choices=HASH_NAMES)
+    ap.add_argument("--hashes", nargs="+", default=list(JAIN_HASHES), choices=HASH_NAMES)
     ap.add_argument("--threshold-idx", nargs="+", type=int, default=[0, 1],
                     help="indices into the paper's 4 thresholds per hash (default: the 2 realistic ones)")
     ap.add_argument("--max-iters", type=int, default=2000)

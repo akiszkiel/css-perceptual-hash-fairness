@@ -1,0 +1,27 @@
+--- /Users/aleksandrakiszkiel/temp-tools/TNN/tools/onnx2tnn/onnx-coreml/coreml2onnx.py	2026-12-01 19:00:53
++++ /Users/aleksandrakiszkiel/temp-tools/TNN/tools/onnx2tnn/onnx-coreml/coreml2onnx_f16.py	2026-12-01 19:02:00
+@@ -33,6 +33,12 @@
+     with open(coreml_net, encoding='utf-8') as f:
+         net_dict = json.load(f)
+         net_layers = net_dict['layers']
++    # fp16 model: weights live under 'blob_weights_f16' and are stored as float16
++    f16_blobs = set()
++    for _l in net_layers:
++        if 'blob_weights_f16' in _l:
++            _l['blob_weights'] = _l['blob_weights_f16']
++            f16_blobs.add(_l['blob_weights_f16'])
+ 
+     # print(net_layers[1])
+ 
+@@ -67,7 +73,10 @@
+         for layer_num, num_bytes in layer_bytes:
+             # print("layer_num: " + str(layer_num))
+             # print("count: " + str(num_bytes / 4))
+-            data = struct.unpack("f" * int((num_bytes / 4)), f.read(num_bytes))
++            if layer_num in f16_blobs:
++                data = struct.unpack("e" * int(num_bytes / 2), f.read(num_bytes))
++            else:
++                data = struct.unpack("f" * int((num_bytes / 4)), f.read(num_bytes))
+             net_layer_data[layer_num] = data
+ 
+     # print(net_layer_data[1])

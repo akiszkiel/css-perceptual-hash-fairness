@@ -25,7 +25,7 @@ from PIL import Image
 from scipy.spatial.distance import cdist
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from hashes import HASH_NAMES, THRESHOLDS, get_hash  # noqa: E402
+from hashes import HASH_NAMES, JAIN_HASHES, THRESHOLDS, get_hash  # noqa: E402
 
 
 def list_dir(d):
@@ -60,7 +60,7 @@ def main():
     ap.add_argument("--cat-dir", default="data/categories")
     ap.add_argument("--ref-dir", default="data/reference_clean")
     ap.add_argument("--out", default="results/fpr/fpr.csv")
-    ap.add_argument("--hashes", nargs="+", default=list(HASH_NAMES), choices=HASH_NAMES)
+    ap.add_argument("--hashes", nargs="+", default=list(JAIN_HASHES), choices=HASH_NAMES)
     ap.add_argument("--threshold-idx", nargs="+", type=int, default=[0, 1])
     args = ap.parse_args()
 

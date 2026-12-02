@@ -27,7 +27,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from hashes import HASH_NAMES, THRESHOLDS, get_hash  # noqa: E402
+from hashes import HASH_NAMES, JAIN_HASHES, THRESHOLDS, get_hash  # noqa: E402
 
 FIELDS = ["category", "image", "hash", "threshold", "mode", "seed", "success", "queries",
           "seconds", "l2_per_pixel", "dist_uint8", "success_uint8", "final_hash", "error"]
@@ -78,7 +78,7 @@ def main():
     ap.add_argument("--seeds", type=int, default=10, help="attacks per image (seeds 0..S-1)")
     ap.add_argument("--categories", nargs="+", default=None)
     ap.add_argument("--modes", nargs="+", default=["diverse"], choices=["plain", "diverse"])
-    ap.add_argument("--hashes", nargs="+", default=list(HASH_NAMES), choices=HASH_NAMES)
+    ap.add_argument("--hashes", nargs="+", default=list(JAIN_HASHES), choices=HASH_NAMES)
     ap.add_argument("--threshold-idx", nargs="+", type=int, default=[0, 1])
     ap.add_argument("--max-iters", type=int, default=2000)
     ap.add_argument("--workers", type=int, default=os.cpu_count() or 1)
