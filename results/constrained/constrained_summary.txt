@@ -3,8 +3,8 @@ MADDEN CONSTRAINED ANALYSIS - SUMMARY
 
 Attacks analyzed: 9000 across 3 categories
 
-Baseline (no limits):            86.1%
-Distortion limit (L2 < 0.1):     82.8%
+Baseline (no limits):            95.1%
+Distortion limit (L2 < 0.1):     91.8%
 Query budget (<= 5000):         13.4%
 Both (Madden realistic):         13.4%
 
