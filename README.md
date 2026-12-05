@@ -40,10 +40,41 @@ Done so far: realistic constraints applied to our attack results (`src/constrain
 1. **JSHA attack** (their Sec. 3.1): a soft-label first step (SimBA, NES or ZOsignSGD) followed by the hard-label HSJA step, with 3,000 + 2,000 queries on 100 images. We only have plain NES, and the 5,000-query budget is applied after the fact.
 2. **Targeted attacks** (Tables 1 and 4). They report ASR(0.1) = 0% everywhere, and we have only run untargeted attacks.
 3. **Random hash-perturbation defense** (Sec. 3.3, Tables 2 and 7-9): the cost to legitimate matching per category is done (`python src/defense_analysis.py`, results in `results/defense/`; our extension, assuming only the queried hash is flipped). Not done: the defense's effect on attacks.
-4. **Gradient-noise argument** (Proposition 1, App. A.1): measure how much hash bits vary under small random noise, per hash and per category. This would also justify our NeuralHash attack settings.
+4. **Gradient-noise argument** (Proposition 1, App. A.1): the measurement of hash variation under noise, per hash and category, is done (see notes below). Not done: their signal-to-noise argument.
 5. **Hash-inversion attack and defense** (Sec. 3.2 and 4.3, Tables 10-13, Figs. 5-7): decoder network trained on MNIST, CelebA and STL-10. Not started.
 6. **NeuralHash at their p = 0.3 level (29 bits)**: not evaluated for edit robustness or attacks. It is a poor matching threshold (about 73% false positives on the combined database), so it is only meaningful as an evasion criterion.
 7. **PhotoDNA**: not available to us (proprietary), so it is out of scope.
+
+## Notes: random hash-perturbation defense (cost side)
+
+Run with `python src/defense_analysis.py`; results in `results/defense/`.
+
+- **What it does:** the defense randomly flips a share q of the hash bits to confuse attackers. We measure how often edited copies then stop matching, and false-positive rates.
+- **Assumption (ours, the paper does not say):** only the queried hash is flipped, with new random bits each query. q = 0.1, 0.2, 0.3 are the paper's; 0.01 and 0.05 are ours.
+- **Cost:** matching often breaks badly; at q = 0.1, aHash and dHash miss every copy at both thresholds. PDQ at T = 70 changes little up to q = 0.2.
+- **Categories:** mostly alike. 23 of 586 tests are significant (Holm), but only 2 also have a gap of at least 5 points (our cutoff): PDQ, T = 30, q = 0.1, resize 0.5 (animals 40%, objects 56%, vehicles 72% missed) and resize 0.75 (19%, 29%, 39%).
+- **False positives:** fall to zero by q = 0.2, because nearly all matching stops. Category differences in these rates were not tested.
+- **Not tested:** whether the defense stops attacks.
+
+## Notes: gradient noise
+
+Run with `python src/gradient_noise.py`; results in `results/gradient_noise/`. Noise is added to the 64x64 grayscale proxy (750 images, 20 samples each). This looks at the premise of their Proposition 1 and does not reproduce their signal-to-noise argument.
+
+- Hashes move more as noise grows. At sigma 0.001 most bit hashes rarely change (phash_cont, being continuous, always does).
+- Categories are mostly alike. 3 of 24 tests are significant, all dHash; only sigma 0.1 has a gap worth reporting (vehicles move 11.7% of bits, objects 8.6%).
+- NeuralHash sigma 0.007 was tuned on 4 images; on the full set it moves the hash by about 1.3 bits on average, below the 2-bit target.
+
+## Notes: the authors' code (for JSHA)
+
+Read, not run: github.com/neddamj/nnhash, commit 6328285 (untargeted attack). It may not be the exact code behind the paper's tables. Where it differs from the paper:
+
+- Success is SSIM >= 0.8, not L2 < 0.1; the 3,000 + 2,000 query budget is not enforced; images are 100 from Imagenette at 224x224.
+- NeuralHash is treated as 128 bits (paper: 96).
+- The NES step uses one gradient estimate (50 samples), then only adjusts the step size.
+- The defense flips both compared hashes during the attack (our cost analysis flips only the queried one), only ever flips 1-bits, and success is judged on clean hashes.
+- Possible bugs: HSJA direction signs are reversed from the standard algorithm; noisy images are not clipped before the 8-bit conversion.
+
+Proposed, not yet started: a clean JSHA following the paper's description, with their settings only as starting points.
 
 ## NeuralHash (extension, optional)
 
