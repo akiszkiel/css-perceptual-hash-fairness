@@ -1,0 +1,13 @@
+{
+  "nes_budget": 3000,
+  "hsja_budget": 2000,
+  "nes_res": 64,
+  "nes_samples": 100,
+  "nes_sigma": 0.03,
+  "nes_eta": 0.03,
+  "nes_mu": 0.5,
+  "hsja_res": 64,
+  "hsja_samples": 25,
+  "hsja_max_samples": 200,
+  "delta_frac": 0.1
+}

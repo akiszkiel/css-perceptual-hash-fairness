@@ -37,7 +37,7 @@ We replicate only Jain et al.'s black-box NES attack, not their two white-box at
 
 ### Still to do from Madden et al. (2024)
 Done so far: realistic constraints applied to our attack results (`src/constrained_analysis.py`), image-edit robustness (their Table 3, `src/edit_robustness.py`, including NeuralHash), and NeuralHash added as a sixth hash (false-positive rates, edit robustness, NES attacks at thresholds 5 and 10 on all 750 images, and constrained analysis). NeuralHash attacks were capped at 100 iterations (`--max-iters 100`; 26 of 1,500 failed), a tighter cap than the script's default of 2,000 used for the other hashes, so unconstrained success rates are not strictly like-for-like. Not done, so we do not forget:
-1. **JSHA attack** (their Sec. 3.1): a soft-label first step (SimBA, NES or ZOsignSGD) followed by the hard-label HSJA step, with 3,000 + 2,000 queries on 100 images. We only have plain NES, and the 5,000-query budget is applied after the fact.
+1. **JSHA attack** (their Sec. 3.1): a soft-label first step (SimBA, NES or ZOsignSGD) followed by the hard-label HSJA step, with 3,000 + 2,000 queries on 100 images. Our implementation (NES + HSJA, NeuralHash) is written and tuned; the full run is pending (see notes below). SimBA, ZOsignSGD and PDQ are not done.
 2. **Targeted attacks** (Tables 1 and 4). They report ASR(0.1) = 0% everywhere, and we have only run untargeted attacks.
 3. **Random hash-perturbation defense** (Sec. 3.3, Tables 2 and 7-9): the cost to legitimate matching per category is done (`python src/defense_analysis.py`, results in `results/defense/`; our extension, assuming only the queried hash is flipped). Not done: the defense's effect on attacks.
 4. **Gradient-noise argument** (Proposition 1, App. A.1): the measurement of hash variation under noise, per hash and category, is done (see notes below). Not done: their signal-to-noise argument.
@@ -74,7 +74,42 @@ Read, not run: github.com/neddamj/nnhash, commit 6328285 (untargeted attack). It
 - The defense flips both compared hashes during the attack (our cost analysis flips only the queried one), only ever flips 1-bits, and success is judged on clean hashes.
 - Possible bugs: HSJA direction signs are reversed from the standard algorithm; noisy images are not clipped before the 8-bit conversion.
 
-Proposed, not yet started: a clean JSHA following the paper's description, with their settings only as starting points.
+We wrote our own JSHA from the paper's description instead (next section).
+
+## Notes: JSHA (NES + HopSkipJump), NeuralHash
+
+Our implementation of their Sec. 3.1 (`src/jsha.py`), not an exact replication. Status: tuned and confirmed; full run pending.
+
+**Run (full job), then compare with the saved NES results:**
+```bash
+python src/jsha.py --per-category 100 --workers 4 --thresholds 10 28 --config results/jsha/config_neuralhash.json
+python src/jsha.py --summary
+```
+Results go to `results/jsha/attacks.csv`; re-running resumes.
+
+**Setup:** success = hash distance > T bits and L2 per pixel < 0.1 on the 8-bit image; at most 3,000 (step 1) + 2,000 (step 2) queries. T = 10 matches our NES runs (slightly stricter than their p = 0.1); T = 28 is about p = 0.3. T = 19 (p = 0.2) is skipped to save time.
+
+**Differences from the paper / choices it leaves open:**
+- Step 1 optimises a 64x64 colour perturbation, upsampled (our Jain attack uses grayscale).
+- Step 2 also samples noise at 64x64, and its probe radius is 0.1 x current distance, not the original HopSkipJump formula.
+- The result is the lowest-L2 image above T seen by any counted query.
+- Our own images (animals, objects, vehicles), not their ImageNet sample.
+
+**Tuning** (on `data/reference_clean`, not on final-run images; `src/tune_jsha.py`):
+- Step 1: 12 settings on 6 images at both T = 10 and T = 28. Chosen by hand among settings that always succeeded at both, lowest L2 at 28: 100 samples, sigma 0.03, eta 0.03. The script's single-target rule at T = 10 picked a setting that succeeded on only 1 of 6 images at T = 28. This rule was written after seeing the tuning results.
+- Step 2: 12 settings on 6 images at T = 28 only: delta_frac 0.1, 25 samples, resolution 64. At full resolution step 2 barely lowered L2.
+- The best step 1 values sit at the edge of the grid, so better ones may exist.
+
+**Confirmation** (20 other images per target):
+
+| | T = 10 | T = 28 |
+|---|---|---|
+| Success | 20/20 | 20/20 |
+| Median L2, step 1 -> final | 0.042 -> 0.021 | 0.082 -> 0.059 |
+| Highest final L2 | 0.031 | 0.087 |
+| Most queries used | 2,808 | 4,222 |
+
+**Cautions:** median SSIM at T = 28 is 0.71, so report SSIM with success. If success is near 100% in every category, compare L2, SSIM and queries. These results suggest the low NeuralHash success of the NES attack under 5,000 queries reflects its settings (800 samples per step, not designed for a budget) more than the hash's robustness.
 
 ## NeuralHash (extension, optional)
 
