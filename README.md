@@ -29,9 +29,6 @@ Images are resized to 256x256 and sorted into:
 
 The script prints which ImageNet classes landed in each category as a sanity check.
 
-### Not yet included
-- **People** category (handled separately, using the face-annotation list) (used for extension..?)
-
 ### Scope: attacks we do not replicate
 We replicate only Jain et al.'s black-box NES attack, not their two white-box attacks (WB-Optim and WB-Sampling), because the paper uses those only as a side check that NES is near-optimal (its Fig. 5) and they apply to DCT-based hashes alone, so they cannot support a comparison across all hashes.
 
