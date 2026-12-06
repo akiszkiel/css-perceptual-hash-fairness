@@ -39,7 +39,7 @@ We replicate only Jain et al.'s black-box NES attack, not their two white-box at
 Done so far: realistic constraints applied to our attack results (`src/constrained_analysis.py`), image-edit robustness (their Table 3, `src/edit_robustness.py`, including NeuralHash), and NeuralHash added as a sixth hash (false-positive rates, edit robustness, NES attacks at thresholds 5 and 10 on all 750 images, and constrained analysis). NeuralHash attacks were capped at 100 iterations (`--max-iters 100`; 26 of 1,500 failed), a tighter cap than the script's default of 2,000 used for the other hashes, so unconstrained success rates are not strictly like-for-like. Not done, so we do not forget:
 1. **JSHA attack** (their Sec. 3.1): a soft-label first step (SimBA, NES or ZOsignSGD) followed by the hard-label HSJA step, with 3,000 + 2,000 queries on 100 images. Our implementation (NES + HSJA, NeuralHash) is written and tuned; the full run is pending (see notes below). SimBA, ZOsignSGD and PDQ are not done.
 2. **Targeted attacks** (Tables 1 and 4). They report ASR(0.1) = 0% everywhere, and we have only run untargeted attacks.
-3. **Random hash-perturbation defense** (Sec. 3.3, Tables 2 and 7-9): the cost to legitimate matching per category is done (`python src/defense_analysis.py`, results in `results/defense/`; our extension, assuming only the queried hash is flipped). Not done: the defense's effect on attacks.
+3. **Random hash-perturbation defense** (Sec. 3.3, Tables 2 and 7-9): both sides done. Cost to legitimate matching per category (python src/defense_analysis.py, results in results/defense/) and the defense's effect on the NES attack (python src/defense_vs_attacks.py, results in results/defense_vs_attacks/); both our extension, flipping only the queried hash. Remaining gap: its effect on the JSHA attack (would need the flip wired into src/jsha.py).
 4. **Gradient-noise argument** (Proposition 1, App. A.1): the measurement of hash variation under noise, per hash and category, is done (see notes below). Not done: their signal-to-noise argument.
 5. **Hash-inversion attack and defense** (Sec. 3.2 and 4.3, Tables 10-13, Figs. 5-7): decoder network trained on MNIST, CelebA and STL-10. Not started.
 6. **NeuralHash at their p = 0.3 level (29 bits)**: not evaluated for edit robustness or attacks. It is a poor matching threshold (about 73% false positives on the combined database), so it is only meaningful as an evasion criterion.
@@ -54,7 +54,16 @@ Run with `python src/defense_analysis.py`; results in `results/defense/`.
 - **Cost:** matching often breaks badly; at q = 0.1, aHash and dHash miss every copy at both thresholds. PDQ at T = 70 changes little up to q = 0.2.
 - **Categories:** mostly alike. 23 of 586 tests are significant (Holm), but only 2 also have a gap of at least 5 points (our cutoff): PDQ, T = 30, q = 0.1, resize 0.5 (animals 40%, objects 56%, vehicles 72% missed) and resize 0.75 (19%, 29%, 39%).
 - **False positives:** fall to zero by q = 0.2, because nearly all matching stops. Category differences in these rates were not tested.
-- **Not tested:** whether the defense stops attacks.
+- **Attack side:** measured separately — see the next section.
+
+## Notes: random hash-perturbation defense (attack side)
+
+Run with `python src/defense_vs_attacks.py`; results in `results/defense_vs_attacks/`. The script reuses `flip()` from `src/defense_analysis.py`, so the attack side and cost side use the *same* defense (only the queried hash flipped, random bits, new each query); the reference/database hash stays clean and success is judged on the clean hash. The attack loop mirrors `src/prototype_nes.py` (plain NES); the only change is that each query hash is flipped before the attacker sees it.
+
+- **Within the realistic 5,000-query budget:** no effect. NES already fails on NeuralHash (T = 10) and PDQ (T = 70) at q = 0, so there is nothing for the defense to suppress (`attacks.csv`).
+- **Against the unconstrained attack** (NeuralHash, T = 10, `--max-iters 25`, 24 images, `unconstrained.csv`): success falls 62.5% (q = 0) to 37.5% (q = 0.05) to 33.3% (q = 0.10). Most of the drop is by q = 0.05, with diminishing returns after.
+- **Trade-off with the cost side:** at q = 0.05 the defense cuts attack success about 25 points while adding about 12 points to missed edited copies (41% to 53% at T = 10); q = 0.10 barely helps the attack side further but raises missed copies to 81%. q = 0.05 is the knee.
+- **Caveats:** small sample (24 images, a trend not a precise rate); the effect shows only against the unconstrained attack, since the query budget alone already defeats NES; differs from the authors' code, which flips both compared hashes and only 1-bits (see below). The defense is a mitigation, not a fix — a third of attacks still succeed at q = 0.10. Its effect on JSHA (the attack that beats NeuralHash within budget) is untested.
 
 ## Notes: gradient noise
 
