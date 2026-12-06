@@ -5,10 +5,14 @@ Stages, run in this order (repo root):
     python src/tune_jsha.py --stage hsja      # step 2: probe radius, samples, noise resolution
     python src/tune_jsha.py --stage confirm   # chosen settings on other images
 
-`nes` and `hsja` write their winner to results/jsha/config_<hash>.json, which
-src/jsha.py reads with --config. Selection rules:
-    nes    highest step-1 success rate, then lowest median L2
-    hsja   highest final success rate (L2 < 0.1), then lowest median L2
+`nes` and `hsja` write their winner to <out-dir>/config_<hash>.json, which
+src/jsha.py reads with --config. The final run uses ONE config for every threshold,
+so each setting is evaluated at ALL --thresholds and ranked by (rule fixed in advance):
+    1. lowest success rate over the thresholds, highest first (so a setting that
+       fails at any threshold loses to one that works at all of them)
+    2. then lowest median L2 at the hardest (largest) threshold
+    nes   uses step-1 success; hsja uses final success (L2 < 0.1)
+Example:  python src/tune_jsha.py --stage nes --hash pdq --thresholds 30 70 --out-dir results/jsha/pdq
 """
 
 import argparse
@@ -47,8 +51,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--stage", required=True, choices=["nes", "hsja", "confirm"])
     ap.add_argument("--hash", default="neuralhash", choices=list(TARGETS))
-    ap.add_argument("--threshold", type=int, default=None, help="bits (default: the smallest target)")
-    ap.add_argument("--images", type=int, default=6, help="tuning images")
+    ap.add_argument("--thresholds", type=int, nargs="+", default=None,
+                    help="bits; every setting is scored at all of them (default: all targets of the hash)")
+    ap.add_argument("--images", type=int, default=15, help="tuning images")
     ap.add_argument("--confirm-images", type=int, default=20)
     ap.add_argument("--ref-dir", default="data/reference_clean")
     ap.add_argument("--out-dir", default="results/jsha")
@@ -57,7 +62,8 @@ def main():
 
     os.environ.setdefault("OMP_NUM_THREADS", "1")
     os.makedirs(args.out_dir, exist_ok=True)
-    T = args.threshold if args.threshold is not None else TARGETS[args.hash][0]
+    Ts = sorted(args.thresholds if args.thresholds else TARGETS[args.hash])
+    T_hard = Ts[-1]
     cfg_path = os.path.join(args.out_dir, f"config_{args.hash}.json")
     cfg = dict(DEFAULTS)
     if os.path.exists(cfg_path):
@@ -72,42 +78,53 @@ def main():
 
     with ProcessPoolExecutor(args.workers) as ex:
         if args.stage == "confirm":
-            rows = evaluate(ex, paths, args.hash, T, cfg)
-            rows.to_csv(os.path.join(args.out_dir, f"tune_{args.hash}_confirm_T{T}.csv"), index=False)
-            print(f"{len(rows)} new images, T = {T}")
-            print(f"step 1 success: {100 * rows['stage1_success'].mean():.0f}%")
-            print(f"final success (L2 < 0.1): {100 * rows['success'].mean():.0f}%")
-            print(f"median L2 after step 1: {rows['stage1_l2'].median():.4f}")
-            print(f"median L2 after step 2: {rows['l2_per_pixel'].median():.4f}")
-            print(f"max queries used: {rows['queries'].max()}")
+            for T in Ts:
+                rows = evaluate(ex, paths, args.hash, T, cfg)
+                rows.to_csv(os.path.join(args.out_dir, f"tune_{args.hash}_confirm_T{T}.csv"), index=False)
+                print(f"\n{len(rows)} new images, T = {T}")
+                print(f"step 1 success: {100 * rows['stage1_success'].mean():.0f}%")
+                print(f"final success (L2 < 0.1): {100 * rows['success'].mean():.0f}%")
+                print(f"median L2 after step 1: {rows['stage1_l2'].median():.4f}")
+                print(f"median L2 after step 2: {rows['l2_per_pixel'].median():.4f}")
+                print(f"max queries used: {rows['queries'].max()}")
             return
 
         grid = GRIDS[args.stage]
+        nes = args.stage == "nes"
         results = []
         for values in itertools.product(*grid.values()):
             trial = dict(cfg, **dict(zip(grid, values)))
-            if args.stage == "nes":
+            if nes:
                 trial["hsja_budget"] = 0  # step 1 only
-            rows = evaluate(ex, paths, args.hash, T, trial)
-            nes = args.stage == "nes"
-            l2 = rows["stage1_l2" if nes else "l2_per_pixel"].astype(float)
-            res = dict(zip(grid, values),
-                       success_rate=rows["stage1_success" if nes else "success"].mean(),
-                       median_l2=l2.median(), median_queries=rows["queries"].median(),
-                       seconds=rows["seconds"].mean())
+            res = dict(zip(grid, values))
+            secs = 0.0
+            for T in Ts:
+                rows = evaluate(ex, paths, args.hash, T, trial)
+                l2 = rows["stage1_l2" if nes else "l2_per_pixel"].astype(float)
+                res[f"success_T{T}"] = rows["stage1_success" if nes else "success"].mean()
+                res[f"median_l2_T{T}"] = l2.median()
+                res[f"median_queries_T{T}"] = rows["queries"].median()
+                secs += rows["seconds"].mean()
+            res["min_success"] = min(res[f"success_T{T}"] for T in Ts)
+            res["seconds"] = secs
             results.append(res)
             print({k: (round(float(v), 4)) for k, v in res.items()}, flush=True)
             pd.DataFrame(results).to_csv(os.path.join(args.out_dir, f"tune_{args.hash}_{args.stage}.csv"), index=False)
 
-    table = pd.DataFrame(results).sort_values(["success_rate", "median_l2"], ascending=[False, True])
+    # rule fixed in advance: works at every threshold first, then lowest L2 at the hardest one
+    table = pd.DataFrame(results).sort_values(
+        ["min_success", f"median_l2_T{T_hard}"], ascending=[False, True], na_position="last")
     best = table.iloc[0]
-    if best["success_rate"] == 0:
-        sys.exit("No setting succeeded on any image; config not changed.")
+    if best["min_success"] == 0:
+        sys.exit("No setting succeeded on any image at some threshold; config not changed.")
+    if best["min_success"] < 1:
+        print(f"WARNING: no setting succeeded on every image at every threshold "
+              f"(best min success {best['min_success']:.2f}); check the table before using it.")
     for k, values in grid.items():
         cfg[k] = type(values[-1])(best[k])
     with open(cfg_path, "w") as fh:
         json.dump(cfg, fh, indent=2)
-    print("\nBest settings:")
+    print(f"\nBest settings (thresholds {Ts}, ranked at T = {T_hard}):")
     print(table.head(5).to_string(index=False))
     print(f"\nsaved {cfg_path}")
 
