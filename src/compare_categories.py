@@ -30,8 +30,8 @@ from scipy import stats  # noqa: E402
 
 CATS = ["animals", "objects", "vehicles"]
 COLORS = {"animals": "#257de0", "objects": "#f47230", "vehicles": "#00b894"}
-HASH_ORDER = ["ahash", "dhash", "phash", "phash_cont", "pdq"]
-HASH_LABELS = {"ahash": "aHash", "dhash": "dHash", "phash": "pHash", "phash_cont": "pHash cont.", "pdq": "PDQ"}
+HASH_ORDER = ["ahash", "dhash", "phash", "phash_cont", "pdq", "neuralhash"]
+HASH_LABELS = {"ahash": "aHash", "dhash": "dHash", "phash": "pHash", "phash_cont": "pHash cont.", "pdq": "PDQ", "neuralhash": "NeuralHash"}
 METRICS = ["queries", "l2_per_pixel", "ssim", "lpips"]
 INK, INK2, GRID, AXIS = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
 
@@ -105,7 +105,7 @@ def plot(s, out):
                ("ssim_median", "ssim", "SSIM (median, IQR)", False)]
     if have_lpips:
         metrics.append(("lpips_median", "lpips", "LPIPS (median, IQR)", False))
-    fig, axes = plt.subplots(len(metrics), 5, figsize=(17, 2.9 * len(metrics)), squeeze=False)
+    fig, axes = plt.subplots(len(metrics), len(HASH_ORDER), figsize=(20, 2.9 * len(metrics)), squeeze=False)
     for r, (col, m, label, logy) in enumerate(metrics):
         for ci, h in enumerate(HASH_ORDER):
             ax = axes[r, ci]
