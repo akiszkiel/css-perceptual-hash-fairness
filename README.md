@@ -18,10 +18,10 @@ Adversarial modifications break that assumption: an image can be changed just en
 ## Approach
 
 ```
-1. Replicate  → Jain et al.'s black-box NES detection-avoidance attack, on 6 hashes
-2. Extend     → Madden et al.'s realistic limits (query budget, distortion, hash distance)
+1. Replicate → Jain et al.'s black-box NES detection-avoidance attack, on 6 hashes
+2. Extend → Madden et al.'s realistic limits (query budget, distortion, hash distance)
                 + a second, budget-efficient attack (JSHA)
-3. Evaluate   → a random bit-flip defense, plus fairness across image categories
+3. Evaluate → a random bit-flip defense, plus fairness across image categories
 ```
 
 **Hashes tested:** aHash, dHash, pHash, continuous pHash, PDQ, and NeuralHash (the last two are the real-world deployed ones).
@@ -33,7 +33,7 @@ Adversarial modifications break that assumption: an image can be changed just en
 pip install -r requirements.txt
 ```
 
-**Data** is not stored in the repo — each user downloads the **ImageNet (ILSVRC 2012) validation set** via Hugging Face:
+**Data** is not stored in the repo each user downloads the **ImageNet (ILSVRC 2012) validation set** via Hugging Face:
 
 1. Create a Hugging Face account and accept the terms at
    <https://huggingface.co/datasets/ILSVRC/imagenet-1k>
@@ -42,7 +42,7 @@ pip install -r requirements.txt
    `data/categories/{animals,vehicles,objects}/` (250 each) + `data/reference_clean/` (2,000,
    for threshold calibration)
 
-**NeuralHash** (the sixth hash) is opt-in and not in the repo — build it once on macOS (see **Building NeuralHash** at the end), then add it to any script with `--hashes neuralhash`.
+**NeuralHash** (the sixth hash) is opt-in and not in the repo build it once on macOS (see **Building NeuralHash** at the end), then add it to any script with `--hashes neuralhash`.
 
 ## How To Run
 
@@ -294,21 +294,6 @@ sigma 0.03, eta 0.03); step 2 delta_frac 0.1, 25 samples, resolution 64.
 | Most queries used | 2,808 | 4,222 |
 
 **Takeaway:** median SSIM at T = 28 is ~0.71, so always report SSIM alongside success. These results indicate the low NeuralHash success of the NES attack under 5,000 queries reflects its settings (800 samples per step, not designed for a budget) more than the hash's robustness.
-
-## The authors' code (read, not run) — for JSHA
-
-Read, not run: github.com/neddamj/nnhash, commit 6328285 (untargeted attack). It may not be the exact code behind the paper's tables. Where it differs from the paper:
-
-- Success is SSIM ≥ 0.8, not L2 < 0.1; the 3,000 + 2,000 query budget is not enforced; images are
-  100 from Imagenette at 224×224.
-- NeuralHash is treated as 128 bits (paper: 96).
-- The NES step uses one gradient estimate (50 samples), then only adjusts the step size.
-- The defense flips both compared hashes during the attack (our cost analysis flips only the
-  queried one), only ever flips 1-bits, and success is judged on clean hashes.
-- Possible bugs: HSJA direction signs are reversed from the standard algorithm; noisy images are
-  not clipped before the 8-bit conversion.
-
-We wrote our own JSHA from the paper's description instead.
 
 ## NeuralHash notes
 
