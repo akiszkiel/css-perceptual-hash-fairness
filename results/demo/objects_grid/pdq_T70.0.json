@@ -1,0 +1,17 @@
+{
+  "source": "data/categories/objects/objects_0109.jpg",
+  "hash": "pdq",
+  "success": true,
+  "iters": 51,
+  "queries": 40800,
+  "eps_norm": 0.07058823529411765,
+  "seconds": 3.637413740158081,
+  "f_best": 96.0,
+  "dist_float": 80,
+  "dist_uint8": 80,
+  "threshold": 70.0,
+  "l2_per_pixel": 0.06861836463212967,
+  "success_uint8": true,
+  "ssim": 0.9091110229492188,
+  "lpips": 0.06819462031126022
+}

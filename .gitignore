@@ -227,3 +227,4 @@ data/categories/
 data/reference_clean/
 # Apple NeuralHash model files (extracted from macOS, not redistributable)
 data/neuralhash/
+.DS_Store

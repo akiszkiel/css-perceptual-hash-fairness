@@ -1,0 +1,17 @@
+{
+  "source": "data/categories/animals/animals_0000.jpg",
+  "hash": "neuralhash",
+  "success": true,
+  "iters": 26,
+  "queries": 20800,
+  "eps_norm": 0.03137254901960784,
+  "seconds": 165.99414086341858,
+  "f_best": 26.0,
+  "dist_float": 11,
+  "dist_uint8": 11,
+  "threshold": 10.0,
+  "l2_per_pixel": 0.022185485810041428,
+  "success_uint8": true,
+  "ssim": 0.8054132461547852,
+  "lpips": 0.08187981694936752
+}

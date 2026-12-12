@@ -1,0 +1,17 @@
+{
+  "source": "data/categories/animals/animals_0014.jpg",
+  "hash": "pdq",
+  "success": true,
+  "iters": 96,
+  "queries": 76800,
+  "eps_norm": 0.12549019607843137,
+  "seconds": 6.608933925628662,
+  "f_best": 106.0,
+  "dist_float": 72,
+  "dist_uint8": 72,
+  "threshold": 70.0,
+  "l2_per_pixel": 0.12266934663057327,
+  "success_uint8": true,
+  "ssim": 0.704675018787384,
+  "lpips": 0.12157853692770004
+}

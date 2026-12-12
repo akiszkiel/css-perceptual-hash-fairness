@@ -1,0 +1,17 @@
+{
+  "source": "data/categories/vehicles/vehicles_0044.jpg",
+  "hash": "phash",
+  "success": true,
+  "iters": 18,
+  "queries": 14400,
+  "eps_norm": 0.0392156862745098,
+  "seconds": 0.9850747585296631,
+  "f_best": 8.0,
+  "dist_float": 8,
+  "dist_uint8": 8,
+  "threshold": 6.0,
+  "l2_per_pixel": 0.030770843848586082,
+  "success_uint8": true,
+  "ssim": 0.9508388638496399,
+  "lpips": 0.017008395865559578
+}

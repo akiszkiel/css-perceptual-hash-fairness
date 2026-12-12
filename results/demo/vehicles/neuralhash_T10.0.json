@@ -1,0 +1,17 @@
+{
+  "source": "data/categories/vehicles/vehicles_0000.jpg",
+  "hash": "neuralhash",
+  "success": true,
+  "iters": 25,
+  "queries": 20000,
+  "eps_norm": 0.0392156862745098,
+  "seconds": 161.6286928653717,
+  "f_best": 14.0,
+  "dist_float": 13,
+  "dist_uint8": 13,
+  "threshold": 10.0,
+  "l2_per_pixel": 0.026742227375507355,
+  "success_uint8": true,
+  "ssim": 0.9114708304405212,
+  "lpips": 0.022070763632655144
+}
