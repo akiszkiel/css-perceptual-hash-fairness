@@ -36,7 +36,7 @@ HASH_NAMES = JAIN_HASHES + ("neuralhash",)
 # Thresholds from Table 1 of the paper (first two are the "realistic" ones).
 # NeuralHash (96 bits) has no Jain threshold; ours are Hamming distances taken
 # from Madden et al.'s normalized p: 0.05*96~5, 0.1*96~10 (their "similar" level),
-# 0.2*96~20, 0.3*96~29 (their untargeted-success level).
+# 0.2*96~20, 0.3*96~29 (their untargeted-success level). jsha.py truncates 0.2 and 0.3 to 19 and 28.
 THRESHOLDS = {
     "phash_cont": (0.05, 0.6, 1.1, 1.6),
     "phash": (2, 6, 10, 14),

@@ -78,7 +78,7 @@ def main():
     ap.add_argument("--hashes", nargs="+", default=list(JAIN_HASHES), choices=HASH_NAMES)
     ap.add_argument("--threshold-idx", nargs="+", type=int, default=[0, 1],
                     help="indices into the paper's 4 thresholds per hash (default: the 2 realistic ones)")
-    ap.add_argument("--max-iters", type=int, default=2000)
+    ap.add_argument("--max-iters", type=int, default=2000)  # paper: 10,000 (Jain Sec. 5.2); NeuralHash runs used 100
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--save-deltas", default=None,
                     help="directory to save each perturbation as .npz (e.g. results/deltas)")

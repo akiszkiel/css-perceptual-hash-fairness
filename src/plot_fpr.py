@@ -27,7 +27,7 @@ HASH_MARKERS = {"ahash": "o", "dhash": "s", "phash": "^", "phash_cont": "D", "pd
 HASH_LABELS = {"ahash": "aHash", "dhash": "dHash", "phash": "pHash", "phash_cont": "pHash cont.", "pdq": "PDQ",
                "neuralhash": "NeuralHash"}
 HASH_ORDER = ["ahash", "dhash", "phash", "phash_cont", "pdq", "neuralhash"]
-N_ATTACKED = 2  # thresholds 1-2 were attacked in the main experiment (not for NeuralHash: 0, no attacks yet)
+N_ATTACKED = 2  # the first two thresholds of every hash were attacked in the main experiment
 YLO = 2e-4  # bottom of the log axis (below the smallest nonzero rate, 1/2000)
 FLOOR = 2.6e-4  # zero rates are drawn here as a dash
 
@@ -72,8 +72,7 @@ def fig_by_category(df, out):
         ax.set_ylim(YLO, 0.5)
         ax.set_xticks(x)
         ax.set_xticklabels([thr_label(t) for t in thrs])
-        if h != "neuralhash":  # NeuralHash has not been attacked, so nothing to shade
-            ax.axvspan(-0.5, N_ATTACKED - 0.5, color="#f9f9f9", zorder=0)
+        ax.axvspan(-0.5, N_ATTACKED - 0.5, color="#f9f9f9", zorder=0)
         ax.set_title(HASH_LABELS[h], fontsize=11, color=INK, loc="left")
         ax.set_xlabel("threshold T", fontsize=9, color=INK2)
         style(ax)
@@ -101,7 +100,7 @@ def fig_vs_threshold(df, out):
         ax.plot(x, y, color=HASH_COLORS[h], lw=2, marker=HASH_MARKERS[h], ms=7, mec="white", mew=1.2,
                 label=HASH_LABELS[h], zorder=3)
     ax.axvspan(0.5, N_ATTACKED + 0.5, color="#f9f9f9", zorder=0)
-    ax.text(0.56, 0.85, "attacked in main experiment\n(not NeuralHash: no attacks yet)", fontsize=8, color=INK2, va="top")
+    ax.text(0.56, 0.85, "attacked in main experiment", fontsize=8, color=INK2, va="top")
     ax.set_yscale("log")
     ax.set_ylim(YLO, 1.0)  # NeuralHash's 4th threshold (29 bits) flags ~73%
     ax.set_xlim(0.5, 4.5)

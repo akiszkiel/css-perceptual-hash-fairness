@@ -1,4 +1,8 @@
-"""Apply Madden et al.'s realistic constraints to our attack results."""
+"""Apply Madden et al.'s realistic constraints (L2 per pixel < 0.1, <= 5000 queries) to our NES results.
+
+Reads results/attacks/{animals,objects,vehicles}.csv; writes results/constrained/.
+Usage (repo root):  python src/constrained_analysis.py
+"""
 
 import pandas as pd
 import os
@@ -61,7 +65,7 @@ os.makedirs("results/constrained", exist_ok=True)
 table.to_csv("results/constrained/constrained.csv")
 print("\nsaved results/constrained/constrained.csv")
 
-# grouped bar chart (figures/, like compare_categories.py)
+# grouped bar chart
 ax = table.plot(kind="bar", figsize=(9, 5))
 ax.set_ylabel("Realistic attack success (%)")
 ax.set_xlabel("Perceptual hash")

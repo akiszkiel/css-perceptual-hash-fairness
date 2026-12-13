@@ -2,8 +2,8 @@
 
 An empirical look at the premise of Madden et al.'s Proposition 1 (Sec. 3.3, App. A.1):
 attacks estimate gradients from hash changes under random noise, which is unreliable
-if the hash does not react, or reacts erratically. This does not reproduce their
-signal-to-noise argument.
+if the hash does not react, or reacts erratically. It only measures; src/gradient_snr.py
+applies their signal-to-noise formula to these measurements.
 
 Noise is added where our NES attack adds it: on the 64x64 grayscale proxy image,
 clipped to [0, 1]. For each image and sigma, --samples noisy copies are hashed.

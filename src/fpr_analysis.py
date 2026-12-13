@@ -11,7 +11,7 @@ Reported per (hash, threshold, database):
 plus 95% Wilson intervals on fpr, and a within-category pair rate.
 
 Usage (repo root):
-    python src/fpr_analysis.py                    # all hashes, 2 realistic thresholds
+    python src/fpr_analysis.py                    # the 5 Jain hashes (add --hashes neuralhash), 2 thresholds
     python src/fpr_analysis.py --threshold-idx 0 1 2 3
 """
 

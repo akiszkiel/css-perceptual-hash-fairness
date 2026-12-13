@@ -14,8 +14,8 @@ Choices the paper leaves open (state these in the report):
     changes too small to survive 8-bit rounding)
   - the result is the lowest-L2 image seen by any query that exceeds T
 
-Thresholds are in bits. NeuralHash defaults 10, 19, 28 (p about 0.1, 0.2, 0.3); 10 matches
-our NES runs (and is slightly stricter than p = 0.1).
+Thresholds are in bits. NeuralHash defaults 10, 19, 28 (p about 0.1, 0.2, 0.3 of 96 bits); 10 matches
+our NES runs. hashes.THRESHOLDS rounds the same p values to 5, 10, 20, 29 instead.
 
 Usage (repo root):
     python src/jsha.py --per-category 2 --workers 2 --out /tmp/jsha_smoke.csv     # smoke test

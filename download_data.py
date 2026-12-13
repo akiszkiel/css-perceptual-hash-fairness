@@ -4,15 +4,14 @@ download_data.py
 Download a small, sorted sample of ImageNet validation images from Hugging Face
 and save them into category folders for the perceptual-hashing fairness project.
 
-Categories in THIS script: animals, vehicles, objects, and a 'reference_clean'
-pool. The 'people' category is handled in a SEPARATE step later (it needs the
-face-annotation list), so it is intentionally left out here.
+Categories: animals, vehicles, objects, and a 'reference_clean' pool.
+(There is no 'people' category.)
 
 HOW IT DECIDES THE CATEGORY OF AN IMAGE
 - animals : ImageNet class numbers 0-397 (in ImageNet these are all animals).
 - vehicles: the class NAME contains a vehicle word (car, truck, bus, boat, ...).
 - objects : the class NAME contains a household word (chair, mug, laptop, ...).
-- reference_clean: everything left over (used later to set the threshold).
+- reference_clean: everything left over (false-positive queries and tuning images).
 
 It prints which ImageNet classes landed in 'vehicles' and 'objects' so you can
 check they make sense before trusting the data.
@@ -26,10 +25,9 @@ from collections import defaultdict
 from datasets import load_dataset
 
 # ---------------- settings you can change ----------------
-# Start SMALL to confirm it works. Once the folders look right, raise these to
-# the real targets (250 per category, 2000 reference) and run it again.
-PER_CATEGORY = 250          # images per category (real target: 250)
-REFERENCE_TARGET = 2000    # reference images (real target: 2000)
+# Lower these for a quick test run.
+PER_CATEGORY = 250         # images per category
+REFERENCE_TARGET = 2000    # reference images
 IMAGE_SIZE = 256           # saved images are IMAGE_SIZE x IMAGE_SIZE
 OUT_ROOT = "data"          # top folder (the repo already has data/, gitignored)
 # ---------------------------------------------------------
