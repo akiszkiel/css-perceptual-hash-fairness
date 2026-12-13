@@ -184,7 +184,7 @@ Compute and storage limits. We use a sample per category rather than Jain's full
 hash-inversion (Madden Sec. 3.2); JSHA step-1 variants other than NES (SimBA, ZOsignSGD);
 **PhotoDNA** (proprietary — Madden's PhotoDNA numbers are cited for context only).
 
-**Caveats:** reduced scale (above); NeuralHash NES runs were capped at 100 iterations, so unconstrained success isn't strictly like-for-like with the other hashes; our ONNX NeuralHash can differ from a real device by a few bits; and the defense is a mitigation, not a fix its effect against an *adaptive* attacker is untested.
+**Caveats:** reduced scale (above); NES runs were capped at 2,000 iterations (the paper allows 10,000) and NeuralHash at 100, so unconstrained success isn't strictly like-for-like; saving as an 8-bit image costs aHash and dHash the most (success falls from about 100% to 88% and 94% for aHash at T=1 and 3, and to 82% and 90% for dHash at T=1 and 4; other hashes lose 4 points or less); our ONNX NeuralHash can differ from a real device by a few bits; and the defense is a mitigation, not a fix: its effect against an *adaptive* attacker is untested.
 
 ## Repository Structure
 
@@ -195,13 +195,13 @@ figures/             qualitative comparison figures for the write-up
 docs/                the NeuralHash ONNX conversion patch
 download_data.py     fetches + sorts the ImageNet sample
 requirements.txt     Python dependencies
-01_single_image_replication.ipynb   single-image walkthrough of the NES attack
+notebooks/           single-image walkthrough of the NES attack (01_single_image_replication.ipynb)
 data/                images + model files (gitignored — built locally)
 ```
 
 ## Dependencies
 
-Python 3, with packages pinned in `requirements.txt` (NumPy, SciPy, PyTorch + torchvision, scikit-image, LPIPS, imagehash, pdqhash, onnxruntime, pandas, matplotlib). See `requirements.txt` for exact versions.
+Python 3, with packages pinned in `requirements.txt` (NumPy, SciPy, PyTorch + torchvision, scikit-image, LPIPS, pdqhash, onnxruntime, pandas >= 2.2, Hugging Face `datasets` for the download, matplotlib). See `requirements.txt` for versions.
 
 ---
 
