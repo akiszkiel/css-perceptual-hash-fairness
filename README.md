@@ -123,13 +123,16 @@ deployed hashes anyway, within the *same* 5,000-query budget where NES scored ~0
 | PDQ | 30 | 100% | 0.020 | 0.93 | 2,255 |
 | PDQ | 70 | 84% | 0.071 | 0.62 | 3,148 |
 
-**5. The defense works, at a price** — flipping a share *q* of hash bits per query (NeuralHash, T = 10; JSHA on 45 images; "missed" = benign edits no longer matching, 41% already at q = 0):
+**5. The defense works, at a price** — flipping a share *q* of hash bits of every queried hash (NeuralHash, T = 10):
 
-| q | JSHA evasion | Edited copies missed (cost) |
-|---|---|---|
-| 0 (no defense) | 100% | 41% |
-| 0.05 | 0% | 53% |
-| 0.10 | 0% | 81% |
+| q | JSHA evasion (45 images) | JPEG q70 missed | Resize 0.75 missed |
+|---|---|---|---|
+| 0 (no defense) | 100% | 0% | 0.3% |
+| 0.05 | 0% | 0% | 9% |
+| 0.10 | 0% | 27% | 85% |
+
+"Missed" = share of edited copies (all 750 images) that no longer match their original. The JSHA
+column assumes an attacker who does not adapt to the defense.
 
 **6. Fairness cuts both ways** — under the realistic limits, evasion success differs significantly
 by image category for dHash and aHash (not for the other hashes, and not in the unconstrained runs).
@@ -243,8 +246,7 @@ judged on the clean hash.
   ~62% (q = 0) to ~38% (q = 0.05) to ~33% (q = 0.10) — most of the drop by q = 0.05.
 - **Against JSHA** (the attack that beats NeuralHash within budget): the defense stops it — success
   falls from 100% (q = 0) to 0% at q = 0.05, for an attacker that does **not** adapt.
-- **Trade-off:** at q = 0.05 the defense adds ~12 points to missed edited copies (41% → 53% at
-  T = 10); q = 0.10 raises missed copies to 81% for little further security gain. q = 0.05 is the knee.
+- **Trade-off:** at q = 0.05 exact copies and JPEG q70 are still matched and resize 0.75 loses 9%, while JSHA drops to 0%; at q = 0.10 matching breaks for most edits (JPEG q70 27%, resize 0.75 85%) for no further security gain, so q = 0.05 is the knee. We do not quote an average over all 17 edits: it mixes mild edits with 90° rotation and mirroring, which no hash is built to survive.
 - **Caveats:** the 0% holds only for an attacker who ignores the defense — an *adaptive* one is
   untested. The NES unconstrained numbers are from a small sample. Our defense differs from the
   authors' code, which flips both compared hashes and only 1-bits.
