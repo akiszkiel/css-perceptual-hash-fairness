@@ -1,15 +1,16 @@
-"""Summarize results/attacks/experiment.csv: per hash/threshold (and per category) stats."""
+"""Summarize the NES attack results (results/attacks/*.csv): per hash/threshold (and per category) stats."""
 
 import argparse
 
 import pandas as pd
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--csv", default="results/attacks/experiment.csv")
+ap.add_argument("--csv", nargs="+",
+                default=[f"results/attacks/{c}.csv" for c in ("animals", "objects", "vehicles")])
 ap.add_argument("--by-category", action="store_true")
 a = ap.parse_args()
 
-df = pd.read_csv(a.csv)
+df = pd.concat([pd.read_csv(f) for f in a.csv], ignore_index=True)
 if "error" in df and df["error"].notna().any():
     print(f"WARNING: {df['error'].notna().sum()} attacks raised errors\n")
 df["success"] = df["success"].astype(bool)
