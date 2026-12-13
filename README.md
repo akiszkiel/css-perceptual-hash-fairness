@@ -40,7 +40,7 @@ pip install -r requirements.txt
 2. `hf auth login` (paste a read token)
 3. `python3 download_data.py` — resizes to 256×256 and sorts into
    `data/categories/{animals,vehicles,objects}/` (250 each) + `data/reference_clean/` (2,000,
-   for threshold calibration)
+   for false-positive queries and tuning)
 
 **NeuralHash** (the sixth hash) is opt-in and not in the repo build it once on macOS (see **Building NeuralHash** at the end), then add it to any script with `--hashes neuralhash`.
 
@@ -123,7 +123,7 @@ deployed hashes anyway, within the *same* 5,000-query budget where NES scored ~0
 | PDQ | 30 | 100% | 0.020 | 0.93 | 2,255 |
 | PDQ | 70 | 84% | 0.071 | 0.62 | 3,148 |
 
-**5. The defense works, at a price** — flipping a share *q* of hash bits per query:
+**5. The defense works, at a price** — flipping a share *q* of hash bits per query (NeuralHash, T = 10; JSHA on 45 images; "missed" = benign edits no longer matching, 41% already at q = 0):
 
 | q | JSHA evasion | Edited copies missed (cost) |
 |---|---|---|
@@ -131,9 +131,13 @@ deployed hashes anyway, within the *same* 5,000-query budget where NES scored ~0
 | 0.05 | 0% | 53% |
 | 0.10 | 0% | 81% |
 
-**6. Fairness cuts both ways** — for weaker hashes (dHash, aHash), evasion success differs
-significantly by image category; and at loose thresholds, false-positive rates differ too (up to
-~73% of unrelated images wrongly flagged on the combined database at NeuralHash T = 29).
+**6. Fairness cuts both ways** — under the realistic limits, evasion success differs significantly
+by image category for dHash and aHash (not for the other hashes, and not in the unconstrained runs).
+False-positive rates also vary by category at loose thresholds (e.g. 35–43% at NeuralHash T = 29, with
+~73% of unrelated images flagged on the combined database), but we did not test those differences.
+
+Edit robustness, perturbation diversity and the category comparison are in `results/edit_robustness/`,
+`results/diversity/` and `results/category_comparison/`.
 
 ## Scripts
 
@@ -305,7 +309,7 @@ sigma 0.03, eta 0.03); step 2 delta_frac 0.1, 25 samples, resolution 64.
 | Median L2, step 1 → final | 0.042 → 0.021 | 0.082 → 0.059 |
 | Most queries used | 2,808 | 4,222 |
 
-**Takeaway:** median SSIM at T = 28 is ~0.71, so always report SSIM alongside success. These results indicate the low NeuralHash success of the NES attack under 5,000 queries reflects its settings (800 samples per step, not designed for a budget) more than the hash's robustness.
+**Takeaway:** median SSIM at T = 28 is ~0.70, so always report SSIM alongside success. These results indicate the low NeuralHash success of the NES attack under 5,000 queries reflects its settings (800 samples per step, not designed for a budget) more than the hash's robustness.
 
 ## NeuralHash notes
 
