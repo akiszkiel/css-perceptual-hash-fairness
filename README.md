@@ -67,6 +67,7 @@ python src/edit_robustness.py                                      # benign-edit
 python src/fpr_analysis.py                                         # false-positive rates
 python src/run_diversity.py                                        # perturbation diversity
 python src/gradient_noise.py                                       # hash variation under noise
+python src/gradient_snr.py                                         # SNR of the gradient estimate (reads its output)
 python src/defense_analysis.py                                     # defense: cost side
 python src/defense_vs_attacks.py                                   # defense vs NES
 python src/defense_vs_jsha.py --per-category 15 --q 0 0.05 0.1 --workers 4 --config results/jsha/config_neuralhash.json   # defense vs JSHA
@@ -150,6 +151,7 @@ significantly by image category; and at loose thresholds, false-positive rates d
 | `fpr_analysis.py`, `plot_fpr.py` | False-positive rates, overall and per category |
 | `run_diversity.py`, `analyze_diversity.py` | Perturbation-diversity experiment (Jain Fig. 4) |
 | `gradient_noise.py` | Hash variation under small noise (Madden Prop. 1 premise) |
+| `gradient_snr.py` | SNR of the gradient estimate from those measurements (Madden App. A.1 formula) |
 | `defense_analysis.py` | Random bit-flip defense — cost to legitimate matching |
 | `defense_vs_attacks.py` | Defense vs the NES attack |
 | `defense_vs_jsha.py` | Defense vs the JSHA attack |
@@ -247,7 +249,7 @@ judged on the clean hash.
 
 Run with `python src/gradient_noise.py`; results in `results/gradient_noise/`. Noise is added to
 the 64×64 grayscale proxy (750 images, 20 samples each). This examines the premise of Madden's
-Proposition 1 and does not reproduce their signal-to-noise argument.
+Proposition 1; the SNR section below applies their formula to these measurements.
 
 - Hashes move more as noise grows. At sigma 0.001 most bit hashes rarely change (phash_cont, being
   continuous, always does).
@@ -255,6 +257,16 @@ Proposition 1 and does not reproduce their signal-to-noise argument.
   worth reporting (vehicles move 11.7% of bits, objects 8.6%).
 - NeuralHash sigma 0.007 was tuned on 4 images; on the full set it moves the hash by about 1.3 bits
   on average, below the 2-bit target.
+
+### SNR of the gradient estimate (App. A.1 formula)
+
+Run with `python src/gradient_snr.py` (reads `per_image.csv`, writes `snr.csv`; no new hashing). Their argument: the hash's random variation acts as noise with variance sigma^2, which the 1/beta factor in the gradient estimate amplifies to sigma^2/beta^2, so with unit signal SNR = 20 log10(beta/sigma). Here beta is the noise we add and sigma is the measured spread of the hash distance (fraction of bits). phash_cont is left out (its distance is not a fraction of bits).
+
+- **The paper's number does not hold for our measurements.** They assume sigma about 0.1 and beta about 0.001 (SNR below -40 dB). Our measured sigma at beta = 0.001 is only 0.003 to 0.006, giving -3 to -15 dB (aHash -3, NeuralHash -8, PDQ -10, pHash -13, dHash -15).
+- **Direction agrees:** SNR is worst at the smallest beta and rises with it (about +10 to +16 dB at beta = 0.1).
+- **Their beta = 0.001 matches only one of our hashes.** In Jain et al. (Sec. 5.2) the NES noise scale is 0.001 only for continuous pHash, which is excluded here; the other hashes use 0.1. So the paper's example does not describe how the attack runs on them.
+- **The attacks do not use beta = 0.001.** At the beta each attack uses (0.1 for aHash, dHash, pHash and PDQ; 0.007 for NeuralHash) the formula gives +10 to +16 dB for the first four and +2 dB for NeuralHash, so it does not predict that NES fails.
+- **Caveats:** signal power is set to 1 by assumption, as in the paper, and we did not measure the real signal; beta here is per-pixel noise on the 64x64 proxy, and their beta may be defined differently. This checks the formula, not the claim that attacks converge slowly.
 
 ## JSHA (NES + HopSkipJump), NeuralHash and PDQ
 
