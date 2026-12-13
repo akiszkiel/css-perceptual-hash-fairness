@@ -14,7 +14,6 @@ corrected across all tests. Small p with a tiny effect size is not an important 
 
 Usage (repo root):
     python src/compare_categories.py
-    python src/compare_categories.py --check-old results/attacks/vehicles_old.csv   # new vs old vehicles run
 """
 
 import argparse
@@ -148,32 +147,13 @@ def plot(s, out):
     plt.close(fig)
 
 
-def check_old(new_path, old_path):
-    """Is the rerun the same attack? Compare success/queries/L2 row by row."""
-    a, b = pd.read_csv(old_path), pd.read_csv(new_path)
-    key = ["category", "image", "hash", "threshold"]
-    m = a.merge(b, on=key, suffixes=("_old", "_new"))
-    print(f"rows: old={len(a)} new={len(b)} matched={len(m)}")
-    for c in ("success", "success_uint8", "queries", "iters"):
-        print(f"  {c}: identical in {(m[c + '_old'] == m[c + '_new']).mean():.1%} of matched rows")
-    d = (m["l2_per_pixel_old"] - m["l2_per_pixel_new"]).abs().dropna()
-    print(f"  l2_per_pixel: max abs diff {d.max():.2e}")
-    if "lpips_new" in m:
-        print(f"  lpips filled in new run: {m['lpips_new'].notna().mean():.1%}")
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--res-dir", default="results/attacks")
     ap.add_argument("--out-csv", default="results/category_comparison/category_comparison.csv")
     ap.add_argument("--out-tests", default="results/category_comparison/category_tests.csv")
     ap.add_argument("--fig", default="results/category_comparison/category_comparison.png")
-    ap.add_argument("--check-old", default=None, help="old vehicles CSV to compare against results/attacks/vehicles.csv")
     a = ap.parse_args()
-
-    if a.check_old:
-        check_old(os.path.join(a.res_dir, "vehicles.csv"), a.check_old)
-        return
 
     df = load(a.res_dir)
     s, t = summarize(df)
