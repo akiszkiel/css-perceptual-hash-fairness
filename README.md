@@ -37,17 +37,18 @@ pip install -r requirements.txt
 
 ## Data
 
-We use the **ImageNet (ILSVRC 2012) validation set**. It is not stored in the repo — each user downloads their own copy, and `download_data.py` resizes images to 256×256 and sorts them into:
+We use the **ImageNet (ILSVRC 2012) validation set** — not stored in the repo, so each user downloads their own copy. `download_data.py` resizes every image to **256×256** and sorts them into:
 
-| Folder | Images | Purpose |
+| Folder | Images | Used for |
 |---|---|---|
-| `animals` | 250 | attack set |
-| `vehicles` | 250 | attack set |
-| `objects` | 250 | attack set |
+| `animals` | 250 | adversarial attacks |
+| `vehicles` | 250 | adversarial attacks |
+| `objects` | 250 | adversarial attacks |
 | `reference_clean` | 2,000 | false-positive queries + threshold tuning |
 
-To download:
+The three category folders (**750 images, balanced 250 each**) are the attack set, kept separate so results can be compared across content types for the fairness analysis. `reference_clean` is a held-out pool of unrelated images.
 
+**Download**
 1. Create a Hugging Face account and accept the terms at <https://huggingface.co/datasets/ILSVRC/imagenet-1k>
 2. `hf auth login` (paste a read token)
 3. `python3 download_data.py`
