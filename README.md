@@ -33,16 +33,24 @@ Adversarial modifications break that assumption: an image can be changed just en
 pip install -r requirements.txt
 ```
 
-**Data** is not stored in the repo each user downloads the **ImageNet (ILSVRC 2012) validation set** via Hugging Face:
+**NeuralHash** (the optional sixth hash) is not in the repo — build it once on macOS (see **Building NeuralHash** at the end), then add it to any script with `--hashes neuralhash`.
 
-1. Create a Hugging Face account and accept the terms at
-   <https://huggingface.co/datasets/ILSVRC/imagenet-1k>
+## Data
+
+We use the **ImageNet (ILSVRC 2012) validation set**. It is not stored in the repo — each user downloads their own copy, and `download_data.py` resizes images to 256×256 and sorts them into:
+
+| Folder | Images | Purpose |
+|---|---|---|
+| `animals` | 250 | attack set |
+| `vehicles` | 250 | attack set |
+| `objects` | 250 | attack set |
+| `reference_clean` | 2,000 | false-positive queries + threshold tuning |
+
+To download:
+
+1. Create a Hugging Face account and accept the terms at <https://huggingface.co/datasets/ILSVRC/imagenet-1k>
 2. `hf auth login` (paste a read token)
-3. `python3 download_data.py` — resizes to 256×256 and sorts into
-   `data/categories/{animals,vehicles,objects}/` (250 each) + `data/reference_clean/` (2,000,
-   for false-positive queries and tuning)
-
-**NeuralHash** (the sixth hash) is opt-in and not in the repo build it once on macOS (see **Building NeuralHash** at the end), then add it to any script with `--hashes neuralhash`.
+3. `python3 download_data.py`
 
 ## How To Run
 
